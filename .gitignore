@@ -1,0 +1,7 @@
+win11-modern-extension/build/
+win11-modern-extension/dist/
+win11-modern-extension/package/Assets/
+win11-modern-extension/*.msix
+win11-modern-extension/*.cer
+release-pkg/
+*.zip

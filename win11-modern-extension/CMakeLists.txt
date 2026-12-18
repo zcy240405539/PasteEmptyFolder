@@ -1,0 +1,30 @@
+cmake_minimum_required(VERSION 3.20)
+project(PasteEmptyFolderExt LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+add_definitions(-DUNICODE -D_UNICODE -DWIN32_LEAN_AND_MEAN)
+
+add_library(PasteEmptyFolderExt SHARED
+    src/ExplorerCommand.cpp
+    src/PasteEmptyFolder.def
+)
+
+target_link_libraries(PasteEmptyFolderExt PRIVATE
+    ole32
+    oleaut32
+    shell32
+    shlwapi
+    uuid
+    runtimeobject
+)
+
+add_executable(PasteEmptyFolderHost WIN32
+    src/HostStub.cpp
+)
+
+target_link_libraries(PasteEmptyFolderHost PRIVATE
+    user32
+    shell32
+)

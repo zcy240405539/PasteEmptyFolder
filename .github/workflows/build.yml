@@ -1,0 +1,37 @@
+name: Build Windows 11 Extension
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-x64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -S win11-modern-extension -B build -A x64
+
+      - name: Build Release
+        run: cmake --build build --config Release
+
+      - name: Stage Artifacts
+        shell: pwsh
+        run: |
+          $stage = "release-pkg"
+          New-Item -Path "$stage\dist" -ItemType Directory -Force | Out-Null
+          Copy-Item "build\Release\PasteEmptyFolderExt.dll" "$stage\dist\"
+          Copy-Item "build\Release\PasteEmptyFolderHost.exe" "$stage\dist\"
+          Copy-Item "win11-modern-extension\package" "$stage\package" -Recurse
+          Copy-Item "win11-modern-extension\Install-ModernMenu.ps1" "$stage\"
+          Copy-Item "win11-modern-extension\Uninstall-ModernMenu.ps1" "$stage\"
+          Copy-Item "PasteEmptyFolder_Installer.bat" "$stage\"
+          Copy-Item "CopyFolderStructure.bat" "$stage\"
+          Compress-Archive -Path "$stage\*" -DestinationPath "PasteEmptyFolder-x64.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PasteEmptyFolder-x64
+          path: PasteEmptyFolder-x64.zip

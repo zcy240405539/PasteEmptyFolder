@@ -1,0 +1,75 @@
+<#
+.SYNOPSIS
+    Builds (if CMake/MSVC is present), packages, self-signs, and registers the Windows 11 Modern Context Menu Sparse Package.
+    Requires Administrator privileges to trust the self-signed certificate and register the sparse package.
+#>
+param(
+    [string]$BuildDir = "$PSScriptRoot\build"
+)
+
+$ErrorActionPreference = 'Stop'
+
+# Ensure elevated
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $isAdmin) {
+    Write-Host "Restarting as Administrator..."
+    Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    exit
+}
+
+$distDir = Join-Path $PSScriptRoot 'dist'
+New-Item -Path $distDir -ItemType Directory -Force | Out-Null
+
+# Compile if binaries are not already placed in dist/
+$dllPath = Join-Path $distDir 'PasteEmptyFolderExt.dll'
+$hostPath = Join-Path $distDir 'PasteEmptyFolderHost.exe'
+if (-not (Test-Path $dllPath) -or -not (Test-Path $hostPath)) {
+    if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
+        throw "CMake and MSVC Build Tools (or prebuilt binaries in dist/) are required."
+    }
+    cmake -S $PSScriptRoot -B $BuildDir -A x64
+    cmake --build $BuildDir --config Release
+    Copy-Item "$BuildDir\Release\PasteEmptyFolderExt.dll" $dllPath -Force
+    Copy-Item "$BuildDir\Release\PasteEmptyFolderHost.exe" $hostPath -Force
+}
+
+# Create minimal PNG assets if missing (1x1 transparent PNG)
+$assetsDir = Join-Path $PSScriptRoot 'package\Assets'
+New-Item -Path $assetsDir -ItemType Directory -Force | Out-Null
+$pngBytes = [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=')
+foreach ($name in @('StoreLogo.png', 'Square150x150Logo.png', 'Square44x44Logo.png')) {
+    $p = Join-Path $assetsDir $name
+    if (-not (Test-Path $p)) { [System.IO.File]::WriteAllBytes($p, $pngBytes) }
+}
+
+# Locate Windows SDK makeappx and signtool
+$sdkBin = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin' -Directory -ErrorAction SilentlyContinue |
+    Sort-Object Name -Descending |
+    Where-Object { Test-Path (Join-Path $_.FullName 'x64\makeappx.exe') } |
+    Select-Object -First 1
+
+if (-not $sdkBin) {
+    throw "Windows 10/11 SDK (makeappx.exe / signtool.exe) is required."
+}
+
+$makeappx = Join-Path $sdkBin.FullName 'x64\makeappx.exe'
+$signtool = Join-Path $sdkBin.FullName 'x64\signtool.exe'
+$msixPath = Join-Path $PSScriptRoot 'PasteEmptyFolder.msix'
+
+& $makeappx pack /d "$PSScriptRoot\package" /p $msixPath /nv /o
+
+$cert = Get-ChildItem Cert:\LocalMachine\TrustedPeople | Where-Object { $_.Subject -eq 'CN=PasteEmptyFolder' } | Select-Object -First 1
+if (-not $cert) {
+    $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=PasteEmptyFolder' -KeyUsage DigitalSignature -FriendlyName 'PasteEmptyFolder Dev Cert' -CertStoreLocation 'Cert:\CurrentUser\My' -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+    $cerFile = Join-Path $PSScriptRoot 'PasteEmptyFolder.cer'
+    Export-Certificate -Cert $cert -FilePath $cerFile | Out-Null
+    Import-Certificate -FilePath $cerFile -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
+    Import-Certificate -FilePath $cerFile -CertStoreLocation 'Cert:\LocalMachine\Root' | Out-Null
+}
+
+& $signtool sign /fd SHA256 /sha1 $cert.Thumbprint $msixPath
+
+Get-AppxPackage -Name 'PasteEmptyFolder.ShellExtension' | Remove-AppxPackage -ErrorAction SilentlyContinue
+Add-AppxPackage -Path $msixPath -ExternalLocation $distDir
+
+Write-Host "Installed Windows 11 modern context menu successfully! Restart Explorer if it does not appear immediately."
