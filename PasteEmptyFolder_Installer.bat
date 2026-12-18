@@ -819,6 +819,8 @@ $psPath = Join-Path $installDir 'PasteEmptyFolder.ps1'
 $regBg = 'HKCU:\Software\Classes\Directory\Background\shell\PasteEmptyFolder'
 $regDir = 'HKCU:\Software\Classes\Directory\shell\PasteEmptyFolder'
 $regDesk = 'HKCU:\Software\Classes\DesktopBackground\shell\PasteEmptyFolder'
+$regUninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PasteEmptyFolder'
+$uninstallBatPath = Join-Path $installDir 'Uninstall.bat'
 
 function Get-WorkerScript([bool]$showSuccessPopup, [string]$langChoice) {
     $popupFlag = if ($showSuccessPopup) { '$true' } else { '$false' }
@@ -962,6 +964,31 @@ psPath = Replace(WScript.ScriptFullName, "RunHidden.vbs", "PasteEmptyFolder.ps1"
 cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -STA -File """ & psPath & """ """ & targetPath & """"
 shell.Run cmd, 0, False
 '@
+}
+
+function Get-UninstallBatScript {
+    return @'
+@echo off
+reg delete "HKCU\Software\Classes\Directory\Background\shell\PasteEmptyFolder" /f >nul 2>&1
+reg delete "HKCU\Software\Classes\Directory\shell\PasteEmptyFolder" /f >nul 2>&1
+reg delete "HKCU\Software\Classes\DesktopBackground\shell\PasteEmptyFolder" /f >nul 2>&1
+reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\PasteEmptyFolder" /f >nul 2>&1
+powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show('Paste Empty Folder has been uninstalled.', 'Paste Empty Folder', 'OK', 'Information') | Out-Null"
+start "" /b cmd /c "ping 127.0.0.1 -n 2 >nul & rmdir /s /q ""%LOCALAPPDATA%\PasteEmptyFolder"""
+exit /b 0
+'@
+}
+
+function Set-UninstallEntry([string]$menuLabel) {
+    New-Item -Path $regUninstall -Force | Out-Null
+    Set-ItemProperty -Path $regUninstall -Name 'DisplayName' -Value "Paste Empty Folder ($menuLabel)"
+    Set-ItemProperty -Path $regUninstall -Name 'DisplayVersion' -Value '1.0.2'
+    Set-ItemProperty -Path $regUninstall -Name 'Publisher' -Value 'PasteEmptyFolder'
+    Set-ItemProperty -Path $regUninstall -Name 'DisplayIcon' -Value 'shell32.dll,4'
+    Set-ItemProperty -Path $regUninstall -Name 'InstallLocation' -Value $installDir
+    Set-ItemProperty -Path $regUninstall -Name 'UninstallString' -Value "`"$uninstallBatPath`""
+    Set-ItemProperty -Path $regUninstall -Name 'NoModify' -Value 1 -Type DWord
+    Set-ItemProperty -Path $regUninstall -Name 'NoRepair' -Value 1 -Type DWord
 }
 
 function Set-ContextMenuKey([string]$regPath, [string]$argToken, [string]$menuLabel) {
@@ -1112,11 +1139,13 @@ $btnInstall.Add_Click({
         New-Item -Path $installDir -ItemType Directory -Force | Out-Null
         [System.IO.File]::WriteAllText($psPath, (Get-WorkerScript $chkPopup.Checked $script:CurrentLangChoice), (New-Object System.Text.UTF8Encoding($true)))
         [System.IO.File]::WriteAllText($vbsPath, (Get-VbsScript), [System.Text.Encoding]::ASCII)
+        [System.IO.File]::WriteAllText($uninstallBatPath, (Get-UninstallBatScript), [System.Text.Encoding]::ASCII)
 
         $menuLabel = T 'MenuName'
         if ($chkBg.Checked) { Set-ContextMenuKey $regBg '%V.' $menuLabel } else { Remove-ContextMenuKey $regBg }
         if ($chkDir.Checked) { Set-ContextMenuKey $regDir '%1.' $menuLabel } else { Remove-ContextMenuKey $regDir }
         if ($chkDesk.Checked) { Set-ContextMenuKey $regDesk '%V.' $menuLabel } else { Remove-ContextMenuKey $regDesk }
+        Set-UninstallEntry $menuLabel
 
         & $applyUiLanguage
         [System.Windows.Forms.MessageBox]::Show(((T 'InstalledMsg') -f $menuLabel), (T 'Done'), 'OK', 'Information') | Out-Null
@@ -1133,6 +1162,7 @@ $btnUninstall.Add_Click({
         Remove-ContextMenuKey $regBg
         Remove-ContextMenuKey $regDir
         Remove-ContextMenuKey $regDesk
+        Remove-ContextMenuKey $regUninstall
         if (Test-Path -LiteralPath $installDir) {
             Remove-Item -LiteralPath $installDir -Recurse -Force
         }
