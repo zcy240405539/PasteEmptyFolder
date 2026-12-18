@@ -32,6 +32,21 @@ Go to **[Releases (Latest)](https://github.com/zcy240405539/PasteEmptyFolder/rel
 2. Right-click inside a target folder (or on a folder icon) and click **Paste Empty Folder** (localized to your system language).
 3. If the menu item does not appear right away, restart `explorer.exe` in Task Manager.
 
+### Uninstall the `.msi` Version
+Choose any of the following methods:
+1. **Windows Settings / Control Panel (Recommended)**: Open **Settings → Apps → Installed apps** (or **Control Panel → Programs and Features**), find **Paste Empty Folder**, and click **Uninstall**.
+2. **One-Click Tool (`Uninstall-MSI.bat`)**: Download **`Uninstall-MSI.bat`** from **[Releases](https://github.com/zcy240405539/PasteEmptyFolder/releases/latest)** (or from `win11-modern-extension/Uninstall-MSI.bat`) and double-click it. It finds the installed MSI ProductCode automatically and removes it without needing the original `.msi` file.
+3. **Using the Original `.msi` File**: Right-click `PasteEmptyFolder-x64.msi` → **Uninstall**, or run:
+   ```powershell
+   msiexec /x PasteEmptyFolder-x64.msi
+   ```
+4. **Silent Command-Line Uninstall (PowerShell, Admin)**:
+   ```powershell
+   Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+     Where-Object { $_.DisplayName -eq 'Paste Empty Folder' -and $_.UninstallString -match '(?i)msiexec' } |
+     ForEach-Object { Start-Process msiexec.exe -ArgumentList '/x', $_.PSChildName, '/qn', '/norestart' -Wait }
+   ```
+
 ### 20 Supported Languages (Auto-follows System Language)
 English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português, Русский, Italiano, Nederlands, Polski, Türkçe, العربية, Tiếng Việt, ไทย, Bahasa Indonesia, Українська, हिन्दी.
 
@@ -58,6 +73,21 @@ English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, 
 1. 在资源管理器中选中一个或多个文件夹并按 `Ctrl+C` 复制。
 2. 在目标文件夹空白处（或文件夹图标上）右键，点击 **粘贴空文件夹**（自动跟随系统语言显示）。
 3. 若安装后未立即显示，在任务管理器重启一次 `explorer.exe`。
+
+### 卸载 `.msi` 版本的方法
+以下任选一种方式即可：
+1. **系统设置 / 控制面板（推荐）**：打开 **设置 → 应用 → 已安装的应用**（或 **控制面板 → 程序和功能**），找到 **Paste Empty Folder** 点击 **卸载**。
+2. **一键卸载工具（`Uninstall-MSI.bat`）**：从 **[Releases](https://github.com/zcy240405539/PasteEmptyFolder/releases/latest)** 下载 **`Uninstall-MSI.bat`**（仓库路径：`win11-modern-extension/Uninstall-MSI.bat`）并双击运行，脚本会自动查找已安装的 MSI 产品代码并卸载，无需保留原 `.msi` 安装包。
+3. **使用原 `.msi` 安装包**：右键 `PasteEmptyFolder-x64.msi` → **卸载（Uninstall）**，或执行：
+   ```powershell
+   msiexec /x PasteEmptyFolder-x64.msi
+   ```
+4. **管理员静默卸载命令（PowerShell）**：
+   ```powershell
+   Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+     Where-Object { $_.DisplayName -eq 'Paste Empty Folder' -and $_.UninstallString -match '(?i)msiexec' } |
+     ForEach-Object { Start-Process msiexec.exe -ArgumentList '/x', $_.PSChildName, '/qn', '/norestart' -Wait }
+   ```
 
 ### 支持 20 种常用语言（自动跟随系统语言）
 English、简体中文、繁體中文、日本語、한국어、Español、Français、Deutsch、Português、Русский、Italiano、Nederlands、Polski、Türkçe、العربية、Tiếng Việt、ไทย、Bahasa Indonesia、Українська、हिन्दी。
