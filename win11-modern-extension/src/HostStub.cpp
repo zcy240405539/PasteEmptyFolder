@@ -1,12 +1,21 @@
 #include <windows.h>
+#include <shellapi.h>
+#include "PasteLogic.hpp"
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
-    MessageBoxW(
-        nullptr,
-        L"Paste Empty Folder shell extension is registered.\n"
-        L"Copy folder(s) with Ctrl+C, then right-click in File Explorer and choose 'Paste Empty Folder'.",
-        L"Paste Empty Folder",
-        MB_OK | MB_ICONINFORMATION
-    );
+    int argc = 0;
+    LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (argv) {
+        if (argc >= 3 && _wcsicmp(argv[1], L"--paste") == 0) {
+            std::wstring target = argv[2];
+            LocalFree(argv);
+            PasteEmpty::PasteEmptyFoldersTo(target);
+            return 0;
+        }
+        LocalFree(argv);
+    }
+
+    const auto& L = PasteEmpty::GetLocalizedStrings();
+    MessageBoxW(nullptr, L.usageMsg, L.menuTitle, MB_OK | MB_ICONINFORMATION);
     return 0;
 }

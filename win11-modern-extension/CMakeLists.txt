@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(PasteEmptyFolderExt LANGUAGES CXX)
+project(PasteEmptyFolderExt LANGUAGES CXX RC)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -25,6 +25,7 @@ target_link_libraries(PasteEmptyFolderExt PRIVATE
 
 add_executable(PasteEmptyFolderHost WIN32
     src/HostStub.cpp
+    src/PasteEmptyFolder.rc
 )
 
 target_link_libraries(PasteEmptyFolderHost PRIVATE

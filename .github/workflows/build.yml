@@ -1,4 +1,4 @@
-name: Build and Release Windows 11 MSIX
+name: Build and Release Windows Installers (MSIX + MSI)
 
 on:
   push:
@@ -21,12 +21,31 @@ jobs:
       - name: Build Release
         run: cmake --build build --config Release
 
-      - name: Pack and Sign Self-Contained MSIX
+      - name: Install WiX Toolset
+        run: dotnet tool install --global wix --version 5.0.2
+
+      - name: Pack MSIX, MSI, and Setup ZIP
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
 
-          # Stage full self-contained MSIX payload
+          $appVersion = '1.0.1.0'
+          if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') {
+            $appVersion = "$($matches[1]).0"
+          }
+
+          New-Item -Path "release-out" -ItemType Directory -Force | Out-Null
+
+          # 1. Build MSI installer (works on Windows 7/8/10/11 and non-MSIX systems)
+          $hostExeFull = (Resolve-Path "build\Release\PasteEmptyFolderHost.exe").Path
+          wix build "win11-modern-extension\installer\PasteEmptyFolder.wxs" `
+            -arch x64 `
+            -d "AppVersion=$appVersion" `
+            -d "HostExePath=$hostExeFull" `
+            -o "release-out\PasteEmptyFolder-x64.msi"
+          if ($LASTEXITCODE -ne 0) { throw "wix build failed with exit code $LASTEXITCODE" }
+
+          # 2. Stage full self-contained MSIX payload
           $msixStage = "msix-stage"
           New-Item -Path "$msixStage\Assets" -ItemType Directory -Force | Out-Null
           Copy-Item "win11-modern-extension\package\AppxManifest.xml" "$msixStage\" -Force
@@ -38,13 +57,9 @@ jobs:
             [System.IO.File]::WriteAllBytes("$msixStage\Assets\$name", $pngBytes)
           }
 
-          # Set version from git tag if triggered by v* tag
-          if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') {
-            $ver = "$($matches[1]).0"
-            [xml]$xml = Get-Content "$msixStage\AppxManifest.xml" -Encoding UTF8
-            $xml.Package.Identity.Version = $ver
-            $xml.Save((Resolve-Path "$msixStage\AppxManifest.xml").Path)
-          }
+          [xml]$xml = Get-Content "$msixStage\AppxManifest.xml" -Encoding UTF8
+          $xml.Package.Identity.Version = $appVersion
+          $xml.Save((Resolve-Path "$msixStage\AppxManifest.xml").Path)
 
           $sdkBin = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin' -Directory |
             Sort-Object Name -Descending |
@@ -55,7 +70,6 @@ jobs:
           $makeappx = Join-Path $sdkBin.FullName 'x64\makeappx.exe'
           $signtool = Join-Path $sdkBin.FullName 'x64\signtool.exe'
 
-          New-Item -Path "release-out" -ItemType Directory -Force | Out-Null
           $msixPath = "release-out\PasteEmptyFolder.msix"
           & $makeappx pack /d $msixStage /p $msixPath /nv /o
           if ($LASTEXITCODE -ne 0) { throw "makeappx failed with exit code $LASTEXITCODE" }
@@ -66,7 +80,7 @@ jobs:
           & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint $msixPath
           if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit code $LASTEXITCODE" }
 
-          # Create one-click Setup ZIP
+          # 3. Create one-click Setup ZIP for MSIX
           $zipStage = "zip-stage"
           New-Item -Path $zipStage -ItemType Directory -Force | Out-Null
           Copy-Item "release-out\PasteEmptyFolder.msix" "$zipStage\"
@@ -77,14 +91,14 @@ jobs:
           Copy-Item "CopyFolderStructure.bat" "$zipStage\"
           Compress-Archive -Path "$zipStage\*" -DestinationPath "release-out\PasteEmptyFolder-Win11-Setup.zip" -Force
 
-          # Also expose standalone .bat scripts directly on the Release page
+          # Expose standalone .bat scripts directly on the Release page
           Copy-Item "PasteEmptyFolder_Installer.bat" "release-out\"
           Copy-Item "CopyFolderStructure.bat" "release-out\"
 
       - name: Upload Workflow Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PasteEmptyFolder-Win11-Setup
+          name: PasteEmptyFolder-Installers
           path: release-out/*
 
       - name: Publish GitHub Release
@@ -93,6 +107,7 @@ jobs:
         with:
           generate_release_notes: true
           files: |
+            release-out/PasteEmptyFolder-x64.msi
             release-out/PasteEmptyFolder-Win11-Setup.zip
             release-out/PasteEmptyFolder.msix
             release-out/PasteEmptyFolder.cer
