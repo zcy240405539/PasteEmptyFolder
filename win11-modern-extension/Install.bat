@@ -30,7 +30,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "Add-AppxPackage -Path $msix;" ^
   "Add-Type -AssemblyName System.Windows.Forms;" ^
   "$nl = [Environment]::NewLine;" ^
-  "$msg = 'Installed successfully!' + $nl + $nl + 'Copy folder(s) with Ctrl+C, then right-click inside a target folder (or in App extensions / Customize menu) and choose Paste Empty Folder.' + $nl + $nl + 'If it does not appear immediately, restart Windows Explorer.';" ^
+  "$msg = 'Installed successfully!' + $nl + $nl + 'How to use on Windows 11:' + $nl + '1. Select folder(s) and press Ctrl+C.' + $nl + '2. Right-click inside the target folder (or on a folder icon).' + $nl + '3. Open App extensions -> Paste Empty Folder (you can pin it to the top menu in Customize menu).' + $nl + $nl + 'If it does not appear immediately, restart Windows Explorer.';" ^
   "[System.Windows.Forms.MessageBox]::Show($msg, 'Paste Empty Folder', 'OK', 'Information') | Out-Null"
 
 if %errorlevel% neq 0 (

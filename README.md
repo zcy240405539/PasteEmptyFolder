@@ -29,8 +29,9 @@ Go to **[Releases (Latest)](https://github.com/zcy240405539/PasteEmptyFolder/rel
 
 ### How to Use
 1. Select one or more folders in File Explorer and press `Ctrl+C`.
-2. Right-click inside a target folder (or on a folder icon) and click **Paste Empty Folder** (localized to your system language).
-3. If the menu item does not appear right away, restart `explorer.exe` in Task Manager.
+2. Right-click inside a target folder (or on a folder icon).
+3. On **Windows 11**, open **`App extensions`** in the right-click menu to find **Paste Empty Folder** (localized to your system language). You can also pin it directly to the top-level menu via **`Customize menu`**.
+4. If the menu item does not appear right away, restart `explorer.exe` in Task Manager.
 
 ### Uninstall the `.msi` Version
 Choose any of the following methods:
@@ -71,8 +72,9 @@ English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, 
 
 ### 使用方法
 1. 在资源管理器中选中一个或多个文件夹并按 `Ctrl+C` 复制。
-2. 在目标文件夹空白处（或文件夹图标上）右键，点击 **粘贴空文件夹**（自动跟随系统语言显示）。
-3. 若安装后未立即显示，在任务管理器重启一次 `explorer.exe`。
+2. 在目标文件夹空白处（或文件夹图标上）点击鼠标右键。
+3. 在 **Windows 11** 中，请展开右键菜单里的 **`App extensions`（应用扩展）** 即可找到 **粘贴空文件夹**（自动跟随系统语言显示）；也可以点击 **`Customize menu`** 将其固定到第一层右键菜单。
+4. 若安装后未立即显示，在任务管理器重启一次 `explorer.exe`。
 
 ### 卸载 `.msi` 版本的方法
 以下任选一种方式即可：
