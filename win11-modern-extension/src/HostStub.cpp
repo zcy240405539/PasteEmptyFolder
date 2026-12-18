@@ -2,6 +2,7 @@
 #include <shellapi.h>
 #include "PasteLogic.hpp"
 #include "ToastWindow.hpp"
+#include "HotkeyListener.hpp"
 
 namespace {
 
@@ -20,6 +21,15 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     int argc = 0;
     LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     if (argv) {
+        if (argc >= 2 && _wcsicmp(argv[1], L"--hotkey") == 0) {
+            LocalFree(argv);
+            return PasteEmpty::RunHotkeyListener();
+        }
+        if (argc >= 2 && _wcsicmp(argv[1], L"--stop-hotkey") == 0) {
+            LocalFree(argv);
+            PasteEmpty::StopHotkeyListener();
+            return 0;
+        }
         if (argc >= 3 && _wcsicmp(argv[1], L"--paste") == 0) {
             std::wstring target = argv[2];
             LocalFree(argv);

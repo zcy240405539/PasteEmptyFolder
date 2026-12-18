@@ -21,6 +21,8 @@ echo Installing Paste Empty Folder...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$ErrorActionPreference='Stop';" ^
   "$cer='%CER%'; $msix='%MSIX%';" ^
+  "$oldPkg = Get-AppxPackage -Name 'PasteEmptyFolder.ShellExtension' -ErrorAction SilentlyContinue;" ^
+  "if ($oldPkg) { $oldHost = Join-Path $oldPkg.InstallLocation 'PasteEmptyFolderHost.exe'; if (Test-Path $oldHost) { Start-Process -FilePath $oldHost -ArgumentList '--stop-hotkey' -WindowStyle Hidden -Wait -ErrorAction SilentlyContinue } }" ^
   "if (Test-Path -LiteralPath $cer) {" ^
   "  $c = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($cer);" ^
   "  if (-not (Get-ChildItem Cert:\LocalMachine\TrustedPeople | Where-Object { $_.Thumbprint -eq $c.Thumbprint })) { Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null }" ^
@@ -28,9 +30,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "}" ^
   "Get-AppxPackage -Name 'PasteEmptyFolder.ShellExtension' | Remove-AppxPackage -ErrorAction SilentlyContinue;" ^
   "Add-AppxPackage -Path $msix;" ^
+  "$pkg = Get-AppxPackage -Name 'PasteEmptyFolder.ShellExtension';" ^
+  "if ($pkg) {" ^
+  "  $hostExe = Join-Path $pkg.InstallLocation 'PasteEmptyFolderHost.exe';" ^
+  "  if (Test-Path $hostExe) {" ^
+  "    Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'PasteEmptyFolderHotkey' -Value ('\"' + $hostExe + '\" --hotkey');" ^
+  "    Start-Process -FilePath $hostExe -ArgumentList '--hotkey' -WindowStyle Hidden;" ^
+  "  }" ^
+  "}" ^
   "Add-Type -AssemblyName System.Windows.Forms;" ^
   "$nl = [Environment]::NewLine;" ^
-  "$msg = 'Installed successfully!' + $nl + $nl + 'How to use on Windows 11:' + $nl + '1. Select folder(s) and press Ctrl+C.' + $nl + '2. Right-click inside the target folder (or on a folder icon).' + $nl + '3. Open App extensions -> Paste Empty Folder (you can pin it to the top menu in Customize menu).' + $nl + $nl + 'If it does not appear immediately, restart Windows Explorer.';" ^
+  "$msg = 'Installed successfully!' + $nl + $nl + 'How to use on Windows 11:' + $nl + '1. Select folder(s) and press Ctrl+C.' + $nl + '2. Press Ctrl+Shift+V inside File Explorer or on the Desktop (only active when folder(s) are copied).' + $nl + '3. Or right-click -> App extensions -> Paste Empty Folder (pin it in Customize menu).' + $nl + $nl + 'If the menu does not appear immediately, restart Windows Explorer.';" ^
   "[System.Windows.Forms.MessageBox]::Show($msg, 'Paste Empty Folder', 'OK', 'Information') | Out-Null"
 
 if %errorlevel% neq 0 (

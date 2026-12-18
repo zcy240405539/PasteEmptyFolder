@@ -29,7 +29,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
 
-          $appVersion = '1.0.7.0'
+          $appVersion = '1.1.0.0'
           if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') {
             $appVersion = "$($matches[1]).0"
           }
@@ -117,10 +117,7 @@ jobs:
         with:
           generate_release_notes: true
           files: |
-            release-out/PasteEmptyFolder-x64.msi
-            release-out/Uninstall-MSI.bat
             release-out/PasteEmptyFolder-Win11-Setup.zip
-            release-out/PasteEmptyFolder.msix
-            release-out/PasteEmptyFolder.cer
+            release-out/PasteEmptyFolder-x64.msi
             release-out/PasteEmptyFolder_Installer.bat
             release-out/CopyFolderStructure.bat

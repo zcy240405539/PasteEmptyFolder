@@ -36,5 +36,9 @@ target_link_libraries(PasteEmptyFolderHost PRIVATE
     gdiplus
     dwmapi
     advapi32
+    ole32
+    oleaut32
     shell32
+    shlwapi
+    uuid
 )

@@ -1212,7 +1212,7 @@ exit /b 0
 function Set-UninstallEntry([string]$menuLabel) {
     New-Item -Path $regUninstall -Force | Out-Null
     Set-ItemProperty -Path $regUninstall -Name 'DisplayName' -Value "Paste Empty Folder ($menuLabel)"
-    Set-ItemProperty -Path $regUninstall -Name 'DisplayVersion' -Value '1.0.2'
+    Set-ItemProperty -Path $regUninstall -Name 'DisplayVersion' -Value '1.1.0'
     Set-ItemProperty -Path $regUninstall -Name 'Publisher' -Value 'PasteEmptyFolder'
     Set-ItemProperty -Path $regUninstall -Name 'DisplayIcon' -Value 'shell32.dll,4'
     Set-ItemProperty -Path $regUninstall -Name 'InstallLocation' -Value $installDir
@@ -1241,88 +1241,163 @@ function Test-IsInstalled {
     return (Test-Path -LiteralPath $regBg) -or (Test-Path -LiteralPath $regDir) -or (Test-Path -LiteralPath $regDesk)
 }
 
+function Get-IsLightTheme {
+    try {
+        $v = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name 'AppsUseLightTheme' -ErrorAction Stop).AppsUseLightTheme
+        return ($v -ne 0)
+    } catch { return $true }
+}
+
+function Enable-FluentWindow($win, [bool]$isLight) {
+    try {
+        if (-not ('Win11DwmUi' -as [type])) {
+            Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class Win11DwmUi { [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int val, int size); }'
+        }
+        $darkFlag = if ($isLight) { 0 } else { 1 }
+        [void][Win11DwmUi]::DwmSetWindowAttribute($win.Handle, 20, [ref]$darkFlag, 4)
+        $round = 2
+        [void][Win11DwmUi]::DwmSetWindowAttribute($win.Handle, 33, [ref]$round, 4)
+    } catch {}
+}
+
+$isLight = Get-IsLightTheme
+$bgWin      = if ($isLight) { [System.Drawing.Color]::FromArgb(243, 243, 243) } else { [System.Drawing.Color]::FromArgb(32, 32, 32) }
+$bgCard     = if ($isLight) { [System.Drawing.Color]::FromArgb(255, 255, 255) } else { [System.Drawing.Color]::FromArgb(43, 43, 43) }
+$cardBorder = if ($isLight) { [System.Drawing.Color]::FromArgb(229, 229, 229) } else { [System.Drawing.Color]::FromArgb(58, 58, 58) }
+$fgText     = if ($isLight) { [System.Drawing.Color]::FromArgb(27, 27, 27) }    else { [System.Drawing.Color]::FromArgb(255, 255, 255) }
+$fgMuted    = if ($isLight) { [System.Drawing.Color]::FromArgb(96, 96, 96) }    else { [System.Drawing.Color]::FromArgb(192, 192, 192) }
+$accentBg   = if ($isLight) { [System.Drawing.Color]::FromArgb(0, 103, 192) }   else { [System.Drawing.Color]::FromArgb(76, 194, 255) }
+$accentFg   = if ($isLight) { [System.Drawing.Color]::White }                   else { [System.Drawing.Color]::FromArgb(20, 20, 20) }
+$secBg      = if ($isLight) { [System.Drawing.Color]::FromArgb(251, 251, 251) } else { [System.Drawing.Color]::FromArgb(52, 52, 52) }
+$okColor    = if ($isLight) { [System.Drawing.Color]::FromArgb(15, 123, 15) }   else { [System.Drawing.Color]::FromArgb(108, 203, 95) }
+
 $form = New-Object System.Windows.Forms.Form
-$form.Size = New-Object System.Drawing.Size(500, 395)
+$form.Size = New-Object System.Drawing.Size(520, 424)
 $form.StartPosition = 'CenterScreen'
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
 $form.MinimizeBox = $false
+$form.BackColor = $bgWin
+$form.ForeColor = $fgText
 $form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.5)
 
 $lblTitle = New-Object System.Windows.Forms.Label
-$lblTitle.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10.5, [System.Drawing.FontStyle]::Bold)
-$lblTitle.Location = New-Object System.Drawing.Point(18, 14)
-$lblTitle.Size = New-Object System.Drawing.Size(458, 24)
+$lblTitle.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 12, [System.Drawing.FontStyle]::Bold)
+$lblTitle.ForeColor = $fgText
+$lblTitle.Location = New-Object System.Drawing.Point(22, 18)
+$lblTitle.Size = New-Object System.Drawing.Size(462, 26)
 $form.Controls.Add($lblTitle)
 
 $lblDesc = New-Object System.Windows.Forms.Label
-$lblDesc.Location = New-Object System.Drawing.Point(18, 42)
-$lblDesc.Size = New-Object System.Drawing.Size(454, 40)
+$lblDesc.ForeColor = $fgMuted
+$lblDesc.Location = New-Object System.Drawing.Point(22, 48)
+$lblDesc.Size = New-Object System.Drawing.Size(462, 40)
 $form.Controls.Add($lblDesc)
 
 $lblStatus = New-Object System.Windows.Forms.Label
-$lblStatus.Location = New-Object System.Drawing.Point(18, 86)
-$lblStatus.Size = New-Object System.Drawing.Size(454, 22)
+$lblStatus.Location = New-Object System.Drawing.Point(22, 92)
+$lblStatus.Size = New-Object System.Drawing.Size(462, 22)
 $lblStatus.AutoEllipsis = $true
 $form.Controls.Add($lblStatus)
 
-$grpScope = New-Object System.Windows.Forms.GroupBox
-$grpScope.Location = New-Object System.Drawing.Point(18, 114)
-$grpScope.Size = New-Object System.Drawing.Size(452, 134)
-$form.Controls.Add($grpScope)
+# Modern Fluent card container (replaces legacy GroupBox wireframe)
+$cardPanel = New-Object System.Windows.Forms.Panel
+$cardPanel.Location = New-Object System.Drawing.Point(22, 120)
+$cardPanel.Size = New-Object System.Drawing.Size(460, 152)
+$cardPanel.BackColor = $bgCard
+$cardPanel.Add_Paint({
+    param($s, $e)
+    $pen = New-Object System.Drawing.Pen($cardBorder, 1)
+    $e.Graphics.DrawRectangle($pen, 0, 0, $s.Width - 1, $s.Height - 1)
+    $pen.Dispose()
+})
+$form.Controls.Add($cardPanel)
+
+$grpScope = New-Object System.Windows.Forms.Label
+$grpScope.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.0, [System.Drawing.FontStyle]::Bold)
+$grpScope.ForeColor = $fgText
+$grpScope.Location = New-Object System.Drawing.Point(16, 12)
+$grpScope.Size = New-Object System.Drawing.Size(428, 20)
+$cardPanel.Controls.Add($grpScope)
 
 $chkBg = New-Object System.Windows.Forms.CheckBox
 $chkBg.Checked = $true
-$chkBg.Location = New-Object System.Drawing.Point(14, 24)
-$chkBg.Size = New-Object System.Drawing.Size(424, 22)
-$grpScope.Controls.Add($chkBg)
+$chkBg.ForeColor = $fgText
+$chkBg.Location = New-Object System.Drawing.Point(18, 38)
+$chkBg.Size = New-Object System.Drawing.Size(424, 24)
+$cardPanel.Controls.Add($chkBg)
 
 $chkDir = New-Object System.Windows.Forms.CheckBox
 $chkDir.Checked = $true
-$chkDir.Location = New-Object System.Drawing.Point(14, 50)
-$chkDir.Size = New-Object System.Drawing.Size(424, 22)
-$grpScope.Controls.Add($chkDir)
+$chkDir.ForeColor = $fgText
+$chkDir.Location = New-Object System.Drawing.Point(18, 65)
+$chkDir.Size = New-Object System.Drawing.Size(424, 24)
+$cardPanel.Controls.Add($chkDir)
 
 $chkDesk = New-Object System.Windows.Forms.CheckBox
 $chkDesk.Checked = $true
-$chkDesk.Location = New-Object System.Drawing.Point(14, 76)
-$chkDesk.Size = New-Object System.Drawing.Size(424, 22)
-$grpScope.Controls.Add($chkDesk)
+$chkDesk.ForeColor = $fgText
+$chkDesk.Location = New-Object System.Drawing.Point(18, 92)
+$chkDesk.Size = New-Object System.Drawing.Size(424, 24)
+$cardPanel.Controls.Add($chkDesk)
 
 $chkPopup = New-Object System.Windows.Forms.CheckBox
 $chkPopup.Checked = $true
-$chkPopup.Location = New-Object System.Drawing.Point(14, 102)
-$chkPopup.Size = New-Object System.Drawing.Size(424, 22)
-$grpScope.Controls.Add($chkPopup)
+$chkPopup.ForeColor = $fgText
+$chkPopup.Location = New-Object System.Drawing.Point(18, 119)
+$chkPopup.Size = New-Object System.Drawing.Size(424, 24)
+$cardPanel.Controls.Add($chkPopup)
 
 $lblLang = New-Object System.Windows.Forms.Label
-$lblLang.Location = New-Object System.Drawing.Point(18, 264)
-$lblLang.Size = New-Object System.Drawing.Size(90, 24)
+$lblLang.ForeColor = $fgMuted
+$lblLang.Location = New-Object System.Drawing.Point(22, 290)
+$lblLang.Size = New-Object System.Drawing.Size(92, 24)
 $form.Controls.Add($lblLang)
 
 $cmbLang = New-Object System.Windows.Forms.ComboBox
 $cmbLang.DropDownStyle = 'DropDownList'
-$cmbLang.Location = New-Object System.Drawing.Point(110, 260)
-$cmbLang.Size = New-Object System.Drawing.Size(180, 26)
+$cmbLang.FlatStyle = 'Flat'
+$cmbLang.BackColor = $bgCard
+$cmbLang.ForeColor = $fgText
+$cmbLang.Location = New-Object System.Drawing.Point(116, 286)
+$cmbLang.Size = New-Object System.Drawing.Size(190, 26)
 $langKeysList = @($LangNames.Keys)
 foreach ($k in $langKeysList) { [void]$cmbLang.Items.Add($LangNames[$k]) }
 $cmbLang.SelectedIndex = 0
 $form.Controls.Add($cmbLang)
 
 $btnInstall = New-Object System.Windows.Forms.Button
-$btnInstall.Location = New-Object System.Drawing.Point(150, 306)
-$btnInstall.Size = New-Object System.Drawing.Size(130, 34)
+$btnInstall.FlatStyle = 'Flat'
+$btnInstall.FlatAppearance.BorderSize = 0
+$btnInstall.BackColor = $accentBg
+$btnInstall.ForeColor = $accentFg
+$btnInstall.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.2, [System.Drawing.FontStyle]::Bold)
+$btnInstall.Cursor = 'Hand'
+$btnInstall.Location = New-Object System.Drawing.Point(150, 334)
+$btnInstall.Size = New-Object System.Drawing.Size(138, 36)
 $form.AcceptButton = $btnInstall
 $form.Controls.Add($btnInstall)
 
 $btnUninstall = New-Object System.Windows.Forms.Button
-$btnUninstall.Location = New-Object System.Drawing.Point(288, 306)
-$btnUninstall.Size = New-Object System.Drawing.Size(92, 34)
+$btnUninstall.FlatStyle = 'Flat'
+$btnUninstall.FlatAppearance.BorderSize = 1
+$btnUninstall.FlatAppearance.BorderColor = $cardBorder
+$btnUninstall.BackColor = $secBg
+$btnUninstall.ForeColor = $fgText
+$btnUninstall.Cursor = 'Hand'
+$btnUninstall.Location = New-Object System.Drawing.Point(296, 334)
+$btnUninstall.Size = New-Object System.Drawing.Size(94, 36)
 $form.Controls.Add($btnUninstall)
 
 $btnClose = New-Object System.Windows.Forms.Button
-$btnClose.Location = New-Object System.Drawing.Point(388, 306)
-$btnClose.Size = New-Object System.Drawing.Size(82, 34)
+$btnClose.FlatStyle = 'Flat'
+$btnClose.FlatAppearance.BorderSize = 1
+$btnClose.FlatAppearance.BorderColor = $cardBorder
+$btnClose.BackColor = $secBg
+$btnClose.ForeColor = $fgText
+$btnClose.Cursor = 'Hand'
+$btnClose.Location = New-Object System.Drawing.Point(398, 334)
+$btnClose.Size = New-Object System.Drawing.Size(84, 36)
 $btnClose.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
 $form.CancelButton = $btnClose
 $form.Controls.Add($btnClose)
@@ -1343,11 +1418,11 @@ $applyUiLanguage = {
 
     if (Test-IsInstalled) {
         $lblStatus.Text = (T 'StatusInstalled') -f $installDir
-        $lblStatus.ForeColor = [System.Drawing.Color]::DarkGreen
+        $lblStatus.ForeColor = $okColor
         $btnUninstall.Enabled = $true
     } else {
         $lblStatus.Text = T 'StatusNotInst'
-        $lblStatus.ForeColor = [System.Drawing.Color]::DimGray
+        $lblStatus.ForeColor = $fgMuted
         $btnUninstall.Enabled = $false
     }
 }
@@ -1403,5 +1478,5 @@ $btnUninstall.Add_Click({
     }
 })
 
-$form.Add_Shown({ $form.Activate() })
+$form.Add_Shown({ Enable-FluentWindow $form $isLight; $form.Activate() })
 [void]$form.ShowDialog()

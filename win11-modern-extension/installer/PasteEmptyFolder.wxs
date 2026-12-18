@@ -46,6 +46,11 @@
             <RegistryValue Name="Icon" Type="string" Value="shell32.dll,4" />
             <RegistryValue Key="command" Type="string" Value="&quot;[#PasteEmptyFolderHostExe]&quot; --paste &quot;%V.&quot;" />
           </RegistryKey>
+
+          <!-- Auto-start lightweight Ctrl+Shift+V hotkey listener (event-driven, zero keyboard hook) -->
+          <RegistryKey Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Run">
+            <RegistryValue Name="PasteEmptyFolderHotkey" Type="string" Value="&quot;[#PasteEmptyFolderHostExe]&quot; --hotkey" />
+          </RegistryKey>
         </Component>
       </Directory>
     </StandardDirectory>
