@@ -266,7 +266,7 @@ inline LRESULT CALLBACK ToastWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
                 }
 
                 RenderToastBitmap(*st, prog);
-                BYTE alpha = static_cast<BYTE>(std::max(0.0f, std::min(255.0f, alphaF * 255.0f)));
+                BYTE alpha = static_cast<BYTE>((std::max)(0.0f, (std::min)(255.0f, alphaF * 255.0f)));
                 ApplyLayeredFrame(hwnd, *st, x, y, alpha);
             }
             return 0;
@@ -303,7 +303,7 @@ inline void ShowToastNow(ToastKind kind, const std::wstring& title, const std::w
     for (wchar_t ch : body) {
         if (ch == L'\n') lineCount++;
     }
-    lineCount = std::min(lineCount, 3);
+    lineCount = (std::min)(lineCount, 3);
 
     st.width = static_cast<int>(360.0f * s);
     st.height = static_cast<int>((lineCount >= 2 ? 96.0f : 78.0f) * s);
