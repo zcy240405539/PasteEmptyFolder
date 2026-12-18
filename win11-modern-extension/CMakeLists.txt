@@ -30,5 +30,8 @@ add_executable(PasteEmptyFolderHost WIN32
 
 target_link_libraries(PasteEmptyFolderHost PRIVATE
     user32
+    gdi32
+    gdiplus
+    advapi32
     shell32
 )

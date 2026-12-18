@@ -829,6 +829,7 @@ function Get-WorkerScript([bool]$showSuccessPopup, [string]$langChoice) {
 param([string]$TargetPath)
 
 Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
 
 $showSuccess = __SHOW_SUCCESS__
 $forcedLang = '__FORCED_LANG__'
@@ -844,28 +845,202 @@ function Get-SystemLangKey {
     return 'en'
 }
 
+function Show-FluentToast([string]$kind, [string]$title, [string]$body, [int]$durationMs = 2800) {
+    $light = $true
+    try {
+        $v = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name 'AppsUseLightTheme' -ErrorAction Stop).AppsUseLightTheme
+        $light = ($v -ne 0)
+    } catch {}
+
+    $bgColor     = if ($light) { [System.Drawing.Color]::FromArgb(249, 249, 249) } else { [System.Drawing.Color]::FromArgb(44, 44, 44) }
+    $borderColor = if ($light) { [System.Drawing.Color]::FromArgb(220, 220, 220) } else { [System.Drawing.Color]::FromArgb(68, 68, 68) }
+    $titleColor  = if ($light) { [System.Drawing.Color]::FromArgb(24, 24, 24) }    else { [System.Drawing.Color]::FromArgb(255, 255, 255) }
+    $bodyColor   = if ($light) { [System.Drawing.Color]::FromArgb(92, 92, 92) }    else { [System.Drawing.Color]::FromArgb(200, 200, 200) }
+    $accentColor = switch ($kind) {
+        'Success' { [System.Drawing.Color]::FromArgb(15, 123, 15) }
+        'Warning' { [System.Drawing.Color]::FromArgb(196, 43, 28) }
+        default   { [System.Drawing.Color]::FromArgb(0, 120, 212) }
+    }
+
+    $bodyTrim = ($body -replace '\r?\n', "`n").Trim()
+    $lineCount = ($bodyTrim -split "`n").Count
+    $w = 356
+    $h = if ($lineCount -ge 2) { 88 } else { 72 }
+
+    $work = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    $margin = 16
+    $x = $work.Right - $w - $margin
+    $targetY = $work.Bottom - $h - $margin
+    $startY = $targetY + 18
+
+    $form = New-Object System.Windows.Forms.Form
+    $form.FormBorderStyle = 'None'
+    $form.ShowInTaskbar = $false
+    $form.TopMost = $true
+    $form.StartPosition = 'Manual'
+    $form.Location = New-Object System.Drawing.Point($x, $startY)
+    $form.Size = New-Object System.Drawing.Size($w, $h)
+    $form.BackColor = $bgColor
+    $form.Opacity = 0.0
+
+    # Enable native Windows 11 rounded corners + drop shadow when available
+    try {
+        if (-not ('Win11Dwm' -as [type])) {
+            Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class Win11Dwm { [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int val, int size); }'
+        }
+        $round = 2
+        [void][Win11Dwm]::DwmSetWindowAttribute($form.Handle, 33, [ref]$round, 4)
+        $borderCol = if ($light) { 0x00DCDCDC } else { 0x00444444 }
+        [void][Win11Dwm]::DwmSetWindowAttribute($form.Handle, 34, [ref]$borderCol, 4)
+    } catch {}
+
+    $script:toastProgress = 0.0
+    $form.GetType().GetProperty('DoubleBuffered', [System.Reflection.BindingFlags]'Instance,NonPublic').SetValue($form, $true, $null)
+    $form.Add_Paint({
+        param($sender, $e)
+        $g = $e.Graphics
+        $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::ClearTypeGridFit
+
+        # Accent badge
+        $bs = 28
+        $bx = 16
+        $by = [int](($h - $bs) / 2)
+        $brush = New-Object System.Drawing.SolidBrush($accentColor)
+        $g.FillEllipse($brush, $bx, $by, $bs, $bs)
+        $brush.Dispose()
+
+        $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::White, 2.2)
+        $pen.StartCap = 'Round'
+        $pen.EndCap = 'Round'
+        $pen.LineJoin = 'Round'
+        $cx = $bx + 14.0
+        $cy = $by + 14.0
+        if ($kind -eq 'Success') {
+            $pts = [System.Drawing.PointF[]]@(
+                (New-Object System.Drawing.PointF(($cx - 5.5), ($cy + 0.5))),
+                (New-Object System.Drawing.PointF(($cx - 1.5), ($cy + 4.5))),
+                (New-Object System.Drawing.PointF(($cx + 6.0), ($cy - 4.5)))
+            )
+            $g.DrawLines($pen, $pts)
+        } elseif ($kind -eq 'Warning') {
+            $g.DrawLine($pen, $cx, ($cy - 6.0), $cx, ($cy + 1.5))
+            $wb = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::White)
+            $g.FillEllipse($wb, ($cx - 1.4), ($cy + 4.2), 2.8, 2.8)
+            $wb.Dispose()
+        } else {
+            $wb = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::White)
+            $g.FillEllipse($wb, ($cx - 1.4), ($cy - 6.2), 2.8, 2.8)
+            $wb.Dispose()
+            $g.DrawLine($pen, $cx, ($cy - 1.2), $cx, ($cy + 5.6))
+        }
+        $pen.Dispose()
+
+        # Subtle bottom progress bar
+        $pw = [int]($w * (1.0 - $script:toastProgress))
+        if ($pw -gt 0) {
+            $pb = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(190, $accentColor.R, $accentColor.G, $accentColor.B))
+            $g.FillRectangle($pb, 0, $h - 3, $pw, 3)
+            $pb.Dispose()
+        }
+
+        # Fallback subtle border
+        $bp = New-Object System.Drawing.Pen($borderColor, 1)
+        $g.DrawRectangle($bp, 0, 0, $w - 1, $h - 1)
+        $bp.Dispose()
+    })
+
+    $lblTitle = New-Object System.Windows.Forms.Label
+    $lblTitle.Text = $title
+    $lblTitle.ForeColor = $titleColor
+    $lblTitle.BackColor = [System.Drawing.Color]::Transparent
+    $lblTitle.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9.8, [System.Drawing.FontStyle]::Bold)
+    $lblTitle.Location = New-Object System.Drawing.Point(58, 12)
+    $lblTitle.Size = New-Object System.Drawing.Size(($w - 72), 22)
+    $lblTitle.AutoEllipsis = $true
+    $form.Controls.Add($lblTitle)
+
+    $lblBody = New-Object System.Windows.Forms.Label
+    $lblBody.Text = $bodyTrim
+    $lblBody.ForeColor = $bodyColor
+    $lblBody.BackColor = [System.Drawing.Color]::Transparent
+    $lblBody.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 8.8)
+    $lblBody.Location = New-Object System.Drawing.Point(58, 34)
+    $lblBody.Size = New-Object System.Drawing.Size(($w - 72), ($h - 44))
+    $lblBody.AutoEllipsis = $true
+    $form.Controls.Add($lblBody)
+
+    $script:closing = $false
+    $script:startAt = [Environment]::TickCount
+    $script:closeAt = 0
+    $dismiss = {
+        if (-not $script:closing) {
+            $script:closing = $true
+            $script:closeAt = [Environment]::TickCount
+        }
+    }
+    $form.Add_Click($dismiss)
+    $lblTitle.Add_Click($dismiss)
+    $lblBody.Add_Click($dismiss)
+
+    $timer = New-Object System.Windows.Forms.Timer
+    $timer.Interval = 16
+    $timer.Add_Tick({
+        $now = [Environment]::TickCount
+        $elapsed = $now - $script:startAt
+        if ($script:closing) {
+            $ce = $now - $script:closeAt
+            if ($ce -ge 240) {
+                $timer.Stop()
+                $form.Close()
+                return
+            }
+            $a = 1.0 - ($ce / 240.0)
+            $form.Opacity = [Math]::Max(0.0, [Math]::Min(0.96, $a * 0.96))
+            $form.Top = $targetY + [int](10 * (1.0 - $a))
+        } elseif ($elapsed -lt 180) {
+            $t = $elapsed / 180.0
+            $ease = 1.0 - [Math]::Pow((1.0 - $t), 3)
+            $form.Opacity = $ease * 0.96
+            $form.Top = $startY + [int](($targetY - $startY) * $ease)
+        } elseif ($elapsed -lt (180 + $durationMs)) {
+            $form.Opacity = 0.96
+            $form.Top = $targetY
+            $script:toastProgress = ($elapsed - 180) / [double]$durationMs
+            $form.Invalidate((New-Object System.Drawing.Rectangle(0, $h - 4, $w, 4)))
+        } else {
+            & $dismiss
+        }
+    })
+
+    $form.Add_Shown({ $timer.Start() })
+    [void]$form.ShowDialog()
+    $timer.Dispose()
+    $form.Dispose()
+}
+
 $langKey = if ($forcedLang -ne 'auto' -and $I18n.ContainsKey($forcedLang)) { $forcedLang } else { Get-SystemLangKey }
 $L = $I18n[$langKey]
 
 if ([string]::IsNullOrWhiteSpace($TargetPath)) {
-    [System.Windows.Forms.MessageBox]::Show($L.NoTarget, $L.MenuName, 'OK', 'Error') | Out-Null
+    Show-FluentToast 'Warning' $L.MenuName $L.NoTarget 3200
     exit 1
 }
 
 try {
     $destRoot = [System.IO.Path]::GetFullPath($TargetPath)
 } catch {
-    [System.Windows.Forms.MessageBox]::Show(($L.InvalidTarget -f $TargetPath), $L.MenuName, 'OK', 'Error') | Out-Null
+    Show-FluentToast 'Warning' $L.MenuName ($L.InvalidTarget -f $TargetPath) 3200
     exit 1
 }
 
 if (-not (Test-Path -LiteralPath $destRoot -PathType Container)) {
-    [System.Windows.Forms.MessageBox]::Show(($L.TargetMissing -f $destRoot), $L.MenuName, 'OK', 'Error') | Out-Null
+    Show-FluentToast 'Warning' $L.MenuName ($L.TargetMissing -f $destRoot) 3200
     exit 1
 }
 
 if (-not [System.Windows.Forms.Clipboard]::ContainsFileDropList()) {
-    [System.Windows.Forms.MessageBox]::Show($L.NoClipDrop, $L.MenuName, 'OK', 'Information') | Out-Null
+    Show-FluentToast 'Info' $L.MenuName $L.NoClipDrop 2800
     exit 0
 }
 
@@ -873,7 +1048,7 @@ $dropList = [System.Windows.Forms.Clipboard]::GetFileDropList()
 $folders = @($dropList | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) })
 
 if ($folders.Count -eq 0) {
-    [System.Windows.Forms.MessageBox]::Show($L.NoClipFolders, $L.MenuName, 'OK', 'Information') | Out-Null
+    Show-FluentToast 'Info' $L.MenuName $L.NoClipFolders 2800
     exit 0
 }
 
@@ -922,18 +1097,11 @@ foreach ($src in $folders) {
 }
 
 if ($failList.Count -gt 0) {
-    $failText = '- ' + ($failList -join "`n- ")
-    if ($okList.Count -gt 0) {
-        $okText = '- ' + ($okList -join "`n- ")
-        $msg = $L.PastePartial -f $okList.Count, $okText, $failText
-    } else {
-        $msg = $L.PasteFail -f $failText
-    }
-    [System.Windows.Forms.MessageBox]::Show($msg, $L.MenuName, 'OK', 'Warning') | Out-Null
+    $bodyText = if ($failList.Count -le 2) { $failList -join "`n" } else { ($failList[0..1] -join "`n") + " (+" + ($failList.Count - 2) + ")" }
+    Show-FluentToast 'Warning' $L.MenuName $bodyText 3600
 } elseif ($showSuccess) {
-    $okText = '- ' + ($okList -join "`n- ")
-    $msg = $L.PasteSuccess -f $okList.Count, $okText
-    [System.Windows.Forms.MessageBox]::Show($msg, $L.MenuName, 'OK', 'Information') | Out-Null
+    $bodyText = if ($okList.Count -le 2) { $okList -join "`n" } else { ($okList[0..1] -join "`n") + " (+" + ($okList.Count - 2) + ")" }
+    Show-FluentToast 'Success' $L.MenuName $bodyText 2800
 }
 '@
 

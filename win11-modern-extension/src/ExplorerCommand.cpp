@@ -8,6 +8,40 @@
 
 using namespace Microsoft::WRL;
 
+static HMODULE g_hModule = nullptr;
+
+namespace {
+
+std::wstring SanitizeArg(const std::wstring& s) {
+    std::wstring out = s;
+    for (auto& ch : out) {
+        if (ch == L'"') ch = L'\'';
+    }
+    return out;
+}
+
+void SpawnToastProcess(int kind, const std::wstring& title, const std::wstring& body) {
+    wchar_t modPath[MAX_PATH]{};
+    if (!GetModuleFileNameW(g_hModule, modPath, MAX_PATH)) return;
+    std::wstring hostExe = modPath;
+    size_t slash = hostExe.find_last_of(L"\\/");
+    if (slash == std::wstring::npos) return;
+    hostExe = hostExe.substr(0, slash + 1) + L"PasteEmptyFolderHost.exe";
+
+    std::wstring cmd = L"\"" + hostExe + L"\" --toast " + std::to_wstring(kind)
+        + L" \"" + SanitizeArg(title) + L"\" \"" + SanitizeArg(body) + L"\"";
+
+    STARTUPINFOW si{};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi{};
+    if (CreateProcessW(nullptr, &cmd[0], nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+    }
+}
+
+} // namespace
+
 // {7D9E2C41-5A8B-4E12-9F3A-6B1C8D4E2F01}
 static const CLSID CLSID_PasteEmptyFolderCommand =
 { 0x7d9e2c41, 0x5a8b, 0x4e12, { 0x9f, 0x3a, 0x6b, 0x1c, 0x8d, 0x4e, 0x2f, 0x01 } };
@@ -79,7 +113,7 @@ public:
             return E_FAIL;
         }
 
-        PasteEmpty::PasteEmptyFoldersTo(destRoot);
+        PasteEmpty::PasteEmptyFoldersTo(destRoot, SpawnToastProcess);
         return S_OK;
     }
 
@@ -118,6 +152,7 @@ STDAPI DllCanUnloadNow() {
 
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID) {
     if (ul_reason_for_call == DLL_PROCESS_ATTACH) {
+        g_hModule = hModule;
         DisableThreadLibraryCalls(hModule);
     }
     return TRUE;
