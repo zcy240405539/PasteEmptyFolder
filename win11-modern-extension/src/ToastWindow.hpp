@@ -6,9 +6,9 @@
 #include <windows.h>
 #include <objidl.h>
 #include <gdiplus.h>
+#include <dwmapi.h>
 #include <string>
 #include <algorithm>
-#include <cmath>
 
 namespace PasteEmpty {
 
@@ -34,22 +34,13 @@ inline bool IsSystemLightTheme() {
     return val != 0;
 }
 
-inline void AddRoundedRect(Gdiplus::GraphicsPath& path, float x, float y, float w, float h, float r) {
-    float d = r * 2.0f;
-    path.AddArc(x, y, d, d, 180.0f, 90.0f);
-    path.AddArc(x + w - d, y, d, d, 270.0f, 90.0f);
-    path.AddArc(x + w - d, y + h - d, d, d, 0.0f, 90.0f);
-    path.AddArc(x, y + h - d, d, d, 90.0f, 90.0f);
-    path.CloseFigure();
-}
-
 struct ToastState {
     ToastKind kind = ToastKind::Success;
     std::wstring title;
     std::wstring body;
     bool lightTheme = true;
     int width = 360;
-    int height = 80;
+    int height = 76;
     int targetY = 0;
     int startY = 0;
     DWORD startTick = 0;
@@ -58,82 +49,41 @@ struct ToastState {
     DWORD fadeOutMs = 260;
     bool closing = false;
     DWORD closeStartTick = 0;
-    BYTE currentAlpha = 0;
-    HBITMAP dibBitmap = nullptr;
-    HDC memDC = nullptr;
+    float progress = 0.0f;
     UINT dpi = 96;
 };
 
-inline void RenderToastBitmap(ToastState& st, float progress) {
+inline void PaintToast(HWND hwnd, HDC hdc, const ToastState& st) {
     using namespace Gdiplus;
-    int w = st.width;
-    int h = st.height;
+    RECT rc{};
+    GetClientRect(hwnd, &rc);
+    int w = rc.right - rc.left;
+    int h = rc.bottom - rc.top;
     float s = static_cast<float>(st.dpi) / 96.0f;
 
-    BITMAPINFO bmi{};
-    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bmi.bmiHeader.biWidth = w;
-    bmi.bmiHeader.biHeight = -h; // top-down
-    bmi.bmiHeader.biPlanes = 1;
-    bmi.bmiHeader.biBitCount = 32;
-    bmi.bmiHeader.biCompression = BI_RGB;
-
-    if (!st.memDC) {
-        HDC screenDC = GetDC(nullptr);
-        st.memDC = CreateCompatibleDC(screenDC);
-        ReleaseDC(nullptr, screenDC);
-    }
-    if (st.dibBitmap) {
-        DeleteObject(st.dibBitmap);
-        st.dibBitmap = nullptr;
-    }
-    void* bits = nullptr;
-    st.dibBitmap = CreateDIBSection(st.memDC, &bmi, DIB_RGB_COLORS, &bits, nullptr, 0);
-    if (!st.dibBitmap) return;
-    SelectObject(st.memDC, st.dibBitmap);
-
-    Graphics g(st.memDC);
-    g.Clear(Color(0, 0, 0, 0));
+    Graphics g(hdc);
     g.SetSmoothingMode(SmoothingModeAntiAlias);
     g.SetTextRenderingHint(TextRenderingHintClearTypeGridFit);
-    g.SetPixelOffsetMode(PixelOffsetModeHighQuality);
 
-    float pad = 4.0f * s;
-    float cardX = pad;
-    float cardY = pad;
-    float cardW = static_cast<float>(w) - pad * 2.0f;
-    float cardH = static_cast<float>(h) - pad * 2.0f;
-    float radius = 12.0f * s;
+    Color bgColor = st.lightTheme ? Color(255, 249, 249, 249) : Color(255, 44, 44, 44);
+    Color borderColor = st.lightTheme ? Color(255, 220, 220, 220) : Color(255, 68, 68, 68);
+    Color titleColor = st.lightTheme ? Color(255, 24, 24, 24) : Color(255, 255, 255, 255);
+    Color bodyColor = st.lightTheme ? Color(255, 92, 92, 92) : Color(255, 200, 200, 200);
 
-    // Soft outer shadow
-    for (int i = 3; i >= 1; --i) {
-        float off = static_cast<float>(i) * s * 0.9f;
-        GraphicsPath sp;
-        AddRoundedRect(sp, cardX - off * 0.3f, cardY + off * 0.5f, cardW + off * 0.6f, cardH + off * 0.5f, radius + off * 0.3f);
-        SolidBrush sb(Color(st.lightTheme ? 14 : 28, 0, 0, 0));
-        g.FillPath(&sb, &sp);
-    }
-
-    // Card background
-    GraphicsPath cardPath;
-    AddRoundedRect(cardPath, cardX, cardY, cardW, cardH, radius);
-    Color bgColor = st.lightTheme ? Color(246, 249, 249, 249) : Color(246, 44, 44, 44);
-    Color borderColor = st.lightTheme ? Color(210, 218, 218, 218) : Color(200, 68, 68, 68);
     SolidBrush bgBrush(bgColor);
-    g.FillPath(&bgBrush, &cardPath);
+    g.FillRectangle(&bgBrush, 0, 0, w, h);
 
-    // Accent color
     Color accentColor;
     switch (st.kind) {
-        case ToastKind::Success: accentColor = Color(255, 15, 123, 15); break;   // Win11 Green
-        case ToastKind::Warning: accentColor = Color(255, 196, 43, 28); break;   // Win11 Red/Warn
-        default:                 accentColor = Color(255, 0, 120, 212); break;   // Win11 Accent Blue
+        case ToastKind::Success: accentColor = Color(255, 15, 123, 15); break;
+        case ToastKind::Warning: accentColor = Color(255, 196, 43, 28); break;
+        default:                 accentColor = Color(255, 0, 120, 212); break;
     }
 
-    // Icon badge
+    // Accent status badge
     float badgeSize = 28.0f * s;
-    float badgeX = cardX + 16.0f * s;
-    float badgeY = cardY + (cardH - badgeSize) * 0.5f;
+    float badgeX = 16.0f * s;
+    float badgeY = (static_cast<float>(h) - badgeSize) * 0.5f;
     SolidBrush badgeBrush(accentColor);
     g.FillEllipse(&badgeBrush, badgeX, badgeY, badgeSize, badgeSize);
 
@@ -161,55 +111,36 @@ inline void RenderToastBitmap(ToastState& st, float progress) {
         g.DrawLine(&glyphPen, cx, cy - 1.2f * s, cx, cy + 5.6f * s);
     }
 
-    // Text
+    // Typography
     float textX = badgeX + badgeSize + 14.0f * s;
-    float textW = cardX + cardW - textX - 16.0f * s;
-
+    float textW = static_cast<float>(w) - textX - 16.0f * s;
     FontFamily famSegoe(L"Segoe UI");
     const FontFamily* useFamily = famSegoe.IsAvailable() ? &famSegoe : FontFamily::GenericSansSerif();
     Font titleFont(useFamily, 9.8f, FontStyleBold, UnitPoint);
     Font bodyFont(useFamily, 9.0f, FontStyleRegular, UnitPoint);
 
-    Color titleColor = st.lightTheme ? Color(255, 24, 24, 24) : Color(255, 255, 255, 255);
-    Color bodyColor = st.lightTheme ? Color(255, 92, 92, 92) : Color(255, 200, 200, 200);
     SolidBrush titleBrush(titleColor);
     SolidBrush bodyBrush(bodyColor);
-
     StringFormat sf;
     sf.SetTrimming(StringTrimmingEllipsisCharacter);
     sf.SetFormatFlags(StringFormatFlagsLineLimit);
 
-    RectF titleRect(textX, cardY + 13.0f * s, textW, 20.0f * s);
+    RectF titleRect(textX, 12.0f * s, textW, 20.0f * s);
     g.DrawString(st.title.c_str(), -1, &titleFont, titleRect, &sf, &titleBrush);
 
-    RectF bodyRect(textX, cardY + 34.0f * s, textW, cardH - 46.0f * s);
+    RectF bodyRect(textX, 34.0f * s, textW, static_cast<float>(h) - 44.0f * s);
     g.DrawString(st.body.c_str(), -1, &bodyFont, bodyRect, &sf, &bodyBrush);
 
-    // Subtle clipped bottom progress line
-    if (progress > 0.0f && progress < 1.0f) {
-        GraphicsState gs = g.Save();
-        g.SetClip(&cardPath);
-        float barH = 2.6f * s;
-        float barW = cardW * (1.0f - progress);
-        SolidBrush barBrush(Color(190, accentColor.GetR(), accentColor.GetG(), accentColor.GetB()));
-        g.FillRectangle(&barBrush, cardX, cardY + cardH - barH, barW, barH);
-        g.Restore(gs);
+    // Bottom progress line
+    float barH = 3.0f * s;
+    float barW = static_cast<float>(w) * (1.0f - (std::max)(0.0f, (std::min)(1.0f, st.progress)));
+    if (barW > 0.0f) {
+        SolidBrush barBrush(Color(200, accentColor.GetR(), accentColor.GetG(), accentColor.GetB()));
+        g.FillRectangle(&barBrush, 0.0f, static_cast<float>(h) - barH, barW, barH);
     }
 
-    // Crisp outer border
     Pen borderPen(borderColor, 1.0f);
-    g.DrawPath(&borderPen, &cardPath);
-}
-
-inline void ApplyLayeredFrame(HWND hwnd, ToastState& st, int x, int y, BYTE alpha) {
-    POINT ptDst{ x, y };
-    SIZE sz{ st.width, st.height };
-    POINT ptSrc{ 0, 0 };
-    BLENDFUNCTION bf{};
-    bf.BlendOp = AC_SRC_OVER;
-    bf.SourceConstantAlpha = alpha;
-    bf.AlphaFormat = AC_SRC_ALPHA;
-    UpdateLayeredWindow(hwnd, nullptr, &ptDst, &sz, st.memDC, &ptSrc, 0, &bf, ULW_ALPHA);
+    g.DrawRectangle(&borderPen, 0, 0, w - 1, h - 1);
 }
 
 inline LRESULT CALLBACK ToastWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -219,6 +150,15 @@ inline LRESULT CALLBACK ToastWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
             auto* cs = reinterpret_cast<CREATESTRUCTW*>(lp);
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(cs->lpCreateParams));
             return TRUE;
+        }
+        case WM_ERASEBKGND:
+            return 1;
+        case WM_PAINT: {
+            PAINTSTRUCT ps{};
+            HDC hdc = BeginPaint(hwnd, &ps);
+            if (st) PaintToast(hwnd, hdc, *st);
+            EndPaint(hwnd, &ps);
+            return 0;
         }
         case WM_LBUTTONDOWN:
         case WM_RBUTTONDOWN:
@@ -237,7 +177,6 @@ inline LRESULT CALLBACK ToastWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
 
                 float alphaF = 1.0f;
                 int y = st->targetY;
-                float prog = 0.0f;
 
                 if (st->closing) {
                     DWORD ce = now - st->closeStartTick;
@@ -248,26 +187,27 @@ inline LRESULT CALLBACK ToastWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
                     }
                     alphaF = 1.0f - static_cast<float>(ce) / static_cast<float>(st->fadeOutMs);
                     y = st->targetY + static_cast<int>(10.0f * (1.0f - alphaF));
-                    prog = 1.0f;
+                    st->progress = 1.0f;
                 } else if (elapsed < st->fadeInMs) {
                     float t = static_cast<float>(elapsed) / static_cast<float>(st->fadeInMs);
                     float ease = 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t);
                     alphaF = ease;
                     y = st->startY + static_cast<int>(static_cast<float>(st->targetY - st->startY) * ease);
-                    prog = 0.0f;
+                    st->progress = 0.0f;
                 } else if (elapsed < st->fadeInMs + st->durationMs) {
                     alphaF = 1.0f;
                     y = st->targetY;
-                    prog = static_cast<float>(elapsed - st->fadeInMs) / static_cast<float>(st->durationMs);
+                    st->progress = static_cast<float>(elapsed - st->fadeInMs) / static_cast<float>(st->durationMs);
                 } else {
                     st->closing = true;
                     st->closeStartTick = now;
-                    prog = 1.0f;
+                    st->progress = 1.0f;
                 }
 
-                RenderToastBitmap(*st, prog);
-                BYTE alpha = static_cast<BYTE>((std::max)(0.0f, (std::min)(255.0f, alphaF * 255.0f)));
-                ApplyLayeredFrame(hwnd, *st, x, y, alpha);
+                BYTE alpha = static_cast<BYTE>((std::max)(0.0f, (std::min)(255.0f, alphaF * 245.0f)));
+                SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA);
+                SetWindowPos(hwnd, HWND_TOPMOST, x, y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+                InvalidateRect(hwnd, nullptr, FALSE);
             }
             return 0;
         case WM_DESTROY:
@@ -292,21 +232,19 @@ inline void ShowToastNow(ToastKind kind, const std::wstring& title, const std::w
     st.body = body;
     st.lightTheme = detail::IsSystemLightTheme();
 
-    // Scale with primary monitor DPI (96 baseline)
     HDC screenDC = GetDC(nullptr);
     st.dpi = static_cast<UINT>(GetDeviceCaps(screenDC, LOGPIXELSX));
     ReleaseDC(nullptr, screenDC);
     float s = static_cast<float>(st.dpi) / 96.0f;
 
-    // Count lines in body for dynamic height
     int lineCount = 1;
     for (wchar_t ch : body) {
         if (ch == L'\n') lineCount++;
     }
     lineCount = (std::min)(lineCount, 3);
 
-    st.width = static_cast<int>(360.0f * s);
-    st.height = static_cast<int>((lineCount >= 2 ? 96.0f : 78.0f) * s);
+    st.width = static_cast<int>(356.0f * s);
+    st.height = static_cast<int>((lineCount >= 2 ? 90.0f : 74.0f) * s);
 
     RECT work{};
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
@@ -335,11 +273,16 @@ inline void ShowToastNow(ToastKind kind, const std::wstring& title, const std::w
     );
 
     if (hwnd) {
+        // Apply native Windows 11 rounded corners and drop shadow (DWMWA_WINDOW_CORNER_PREFERENCE = 33)
+        DWORD cornerPref = 2; // DWMWCP_ROUND
+        DwmSetWindowAttribute(hwnd, 33, &cornerPref, sizeof(cornerPref));
+        COLORREF borderCol = st.lightTheme ? RGB(220, 220, 220) : RGB(68, 68, 68);
+        DwmSetWindowAttribute(hwnd, 34, &borderCol, sizeof(borderCol));
+
         st.startTick = GetTickCount();
-        detail::RenderToastBitmap(st, 0.0f);
-        detail::ApplyLayeredFrame(hwnd, st, x, st.startY, 0);
+        SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
         ShowWindow(hwnd, SW_SHOWNOACTIVATE);
-        SetTimer(hwnd, 1, 16, nullptr);
+        SetTimer(hwnd, 1, 20, nullptr);
 
         MSG msg;
         while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
@@ -348,8 +291,6 @@ inline void ShowToastNow(ToastKind kind, const std::wstring& title, const std::w
         }
     }
 
-    if (st.dibBitmap) DeleteObject(st.dibBitmap);
-    if (st.memDC) DeleteDC(st.memDC);
     Gdiplus::GdiplusShutdown(token);
 }
 

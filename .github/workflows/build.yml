@@ -24,42 +24,15 @@ jobs:
       - name: Install WiX Toolset
         run: dotnet tool install --global wix --version 5.0.2
 
-      - name: Pack MSIX, MSI, and Setup ZIP
+      - name: Sign Binaries, Pack MSIX, MSI, and Setup ZIP
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
 
-          $appVersion = '1.0.1.0'
+          $appVersion = '1.0.7.0'
           if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') {
             $appVersion = "$($matches[1]).0"
           }
-
-          New-Item -Path "release-out" -ItemType Directory -Force | Out-Null
-
-          # 1. Build MSI installer (works on Windows 7/8/10/11 and non-MSIX systems)
-          $hostExeFull = (Resolve-Path "build\Release\PasteEmptyFolderHost.exe").Path
-          wix build "win11-modern-extension\installer\PasteEmptyFolder.wxs" `
-            -arch x64 `
-            -d "AppVersion=$appVersion" `
-            -d "HostExePath=$hostExeFull" `
-            -o "release-out\PasteEmptyFolder-x64.msi"
-          if ($LASTEXITCODE -ne 0) { throw "wix build failed with exit code $LASTEXITCODE" }
-
-          # 2. Stage full self-contained MSIX payload
-          $msixStage = "msix-stage"
-          New-Item -Path "$msixStage\Assets" -ItemType Directory -Force | Out-Null
-          Copy-Item "win11-modern-extension\package\AppxManifest.xml" "$msixStage\" -Force
-          Copy-Item "build\Release\PasteEmptyFolderExt.dll" "$msixStage\" -Force
-          Copy-Item "build\Release\PasteEmptyFolderHost.exe" "$msixStage\" -Force
-
-          $pngBytes = [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=')
-          foreach ($name in @('StoreLogo.png', 'Square150x150Logo.png', 'Square44x44Logo.png')) {
-            [System.IO.File]::WriteAllBytes("$msixStage\Assets\$name", $pngBytes)
-          }
-
-          [xml]$xml = Get-Content "$msixStage\AppxManifest.xml" -Encoding UTF8
-          $xml.Package.Identity.Version = $appVersion
-          $xml.Save((Resolve-Path "$msixStage\AppxManifest.xml").Path)
 
           $sdkBin = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin' -Directory |
             Sort-Object Name -Descending |
@@ -70,15 +43,52 @@ jobs:
           $makeappx = Join-Path $sdkBin.FullName 'x64\makeappx.exe'
           $signtool = Join-Path $sdkBin.FullName 'x64\signtool.exe'
 
+          New-Item -Path "release-out" -ItemType Directory -Force | Out-Null
+
+          # Generate self-signed cert (valid 5 years) and sign ALL binaries + packages
+          $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=PasteEmptyFolder' -KeyUsage DigitalSignature -FriendlyName 'PasteEmptyFolder Release Cert' -CertStoreLocation 'Cert:\CurrentUser\My' -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}') -NotAfter (Get-Date).AddYears(5)
+          Export-Certificate -Cert $cert -FilePath "release-out\PasteEmptyFolder.cer" | Out-Null
+
+          $hostExeFull = (Resolve-Path "build\Release\PasteEmptyFolderHost.exe").Path
+          $extDllFull  = (Resolve-Path "build\Release\PasteEmptyFolderExt.dll").Path
+
+          foreach ($bin in @($hostExeFull, $extDllFull)) {
+            & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint $bin
+            if ($LASTEXITCODE -ne 0) { throw "signtool failed for $bin" }
+          }
+
+          # 1. Build and sign MSI installer (works on Windows 7/8/10/11 and non-MSIX systems)
+          $msiPath = "release-out\PasteEmptyFolder-x64.msi"
+          wix build "win11-modern-extension\installer\PasteEmptyFolder.wxs" `
+            -arch x64 `
+            -d "AppVersion=$appVersion" `
+            -d "HostExePath=$hostExeFull" `
+            -o $msiPath
+          if ($LASTEXITCODE -ne 0) { throw "wix build failed with exit code $LASTEXITCODE" }
+          & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint $msiPath
+          if ($LASTEXITCODE -ne 0) { throw "signtool failed for $msiPath" }
+
+          # 2. Stage full self-contained MSIX payload
+          $msixStage = "msix-stage"
+          New-Item -Path "$msixStage\Assets" -ItemType Directory -Force | Out-Null
+          Copy-Item "win11-modern-extension\package\AppxManifest.xml" "$msixStage\" -Force
+          Copy-Item $extDllFull "$msixStage\" -Force
+          Copy-Item $hostExeFull "$msixStage\" -Force
+
+          $pngBytes = [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=')
+          foreach ($name in @('StoreLogo.png', 'Square150x150Logo.png', 'Square44x44Logo.png')) {
+            [System.IO.File]::WriteAllBytes("$msixStage\Assets\$name", $pngBytes)
+          }
+
+          [xml]$xml = Get-Content "$msixStage\AppxManifest.xml" -Encoding UTF8
+          $xml.Package.Identity.Version = $appVersion
+          $xml.Save((Resolve-Path "$msixStage\AppxManifest.xml").Path)
+
           $msixPath = "release-out\PasteEmptyFolder.msix"
           & $makeappx pack /d $msixStage /p $msixPath /nv /o
           if ($LASTEXITCODE -ne 0) { throw "makeappx failed with exit code $LASTEXITCODE" }
-
-          # Generate self-signed cert (valid 5 years) and sign MSIX
-          $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=PasteEmptyFolder' -KeyUsage DigitalSignature -FriendlyName 'PasteEmptyFolder Release Cert' -CertStoreLocation 'Cert:\CurrentUser\My' -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}') -NotAfter (Get-Date).AddYears(5)
-          Export-Certificate -Cert $cert -FilePath "release-out\PasteEmptyFolder.cer" | Out-Null
           & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint $msixPath
-          if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit code $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "signtool failed for $msixPath" }
 
           # 3. Create one-click Setup ZIP for MSIX
           $zipStage = "zip-stage"

@@ -12,6 +12,7 @@ add_definitions(-DUNICODE -D_UNICODE -DWIN32_LEAN_AND_MEAN)
 add_library(PasteEmptyFolderExt SHARED
     src/ExplorerCommand.cpp
     src/PasteEmptyFolder.def
+    src/PasteEmptyFolderExt.rc
 )
 
 target_link_libraries(PasteEmptyFolderExt PRIVATE
@@ -26,12 +27,14 @@ target_link_libraries(PasteEmptyFolderExt PRIVATE
 add_executable(PasteEmptyFolderHost WIN32
     src/HostStub.cpp
     src/PasteEmptyFolder.rc
+    src/Host.manifest
 )
 
 target_link_libraries(PasteEmptyFolderHost PRIVATE
     user32
     gdi32
     gdiplus
+    dwmapi
     advapi32
     shell32
 )
