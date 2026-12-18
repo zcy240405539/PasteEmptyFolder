@@ -87,6 +87,7 @@ jobs:
           Copy-Item "release-out\PasteEmptyFolder.cer" "$zipStage\"
           Copy-Item "win11-modern-extension\Install.bat" "$zipStage\"
           Copy-Item "win11-modern-extension\Uninstall.bat" "$zipStage\"
+          Copy-Item "win11-modern-extension\README.txt" "$zipStage\"
           Copy-Item "PasteEmptyFolder_Installer.bat" "$zipStage\"
           Copy-Item "CopyFolderStructure.bat" "$zipStage\"
           Compress-Archive -Path "$zipStage\*" -DestinationPath "release-out\PasteEmptyFolder-Win11-Setup.zip" -Force
