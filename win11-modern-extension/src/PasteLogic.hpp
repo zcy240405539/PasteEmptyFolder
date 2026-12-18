@@ -123,7 +123,8 @@ inline std::wstring GetUniqueTarget(const std::wstring& destRoot, const std::wst
     }
 }
 
-inline bool CopyDirectoriesRecursively(const std::wstring& src, const std::wstring& dst) {
+inline bool CopyDirectoriesRecursively(const std::wstring& src, const std::wstring& dst, int depth = 0) {
+    if (depth > 64) return true;
     if (!CreateDirectoryW(dst.c_str(), nullptr)) {
         if (GetLastError() != ERROR_ALREADY_EXISTS) return false;
     }
@@ -136,8 +137,16 @@ inline bool CopyDirectoriesRecursively(const std::wstring& src, const std::wstri
     do {
         if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0) continue;
         if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-            if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) continue;
-            if (!CopyDirectoriesRecursively(JoinPath(src, fd.cFileName), JoinPath(dst, fd.cFileName))) {
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) {
+                DWORD tag = fd.dwReserved0;
+                // Only skip NTFS symlinks and mount points/junctions to prevent loops;
+                // do NOT skip cloud placeholder directories (e.g., OneDrive 0x9000xxxx).
+                if (tag == 0xA000000CL /* IO_REPARSE_TAG_SYMLINK */ ||
+                    tag == 0xA0000003L /* IO_REPARSE_TAG_MOUNT_POINT */) {
+                    continue;
+                }
+            }
+            if (!CopyDirectoriesRecursively(JoinPath(src, fd.cFileName), JoinPath(dst, fd.cFileName), depth + 1)) {
                 FindClose(hFind);
                 return false;
             }
