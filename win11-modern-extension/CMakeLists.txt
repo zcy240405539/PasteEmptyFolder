@@ -4,6 +4,9 @@ project(PasteEmptyFolderExt LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Link MSVC runtime statically so no VC++ Redistributable is required on target PCs
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 add_definitions(-DUNICODE -D_UNICODE -DWIN32_LEAN_AND_MEAN)
 
 add_library(PasteEmptyFolderExt SHARED

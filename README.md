@@ -1,81 +1,67 @@
 # Paste Empty Folder
 
+[![Latest Release](https://img.shields.io/github/v/release/zcy240405539/PasteEmptyFolder?label=Download%20Latest%20Release&color=2ea44f)](https://github.com/zcy240405539/PasteEmptyFolder/releases/latest)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011%20x64-0078D6)](#)
+[![Languages](https://img.shields.io/badge/Languages-20-orange)](#)
+
+**[Download Installer / 前往下载最新安装包 (Releases)](https://github.com/zcy240405539/PasteEmptyFolder/releases/latest)**
+
 [English](#english) | [简体中文](#简体中文)
 
 ---
 
 ## English
 
-A lightweight Windows utility to copy and paste folder structures **without copying any files**.
+Copy and paste folder structures in Windows File Explorer **without copying any files** — zero SDK or compiler required.
 
-### Features
-- **Zero-dependency Installer (`PasteEmptyFolder_Installer.bat`)**: Adds `Paste Empty Folder` to File Explorer's classic context menu (`HKCU`, no administrator privileges required).
-- **Standalone Folder Structure Duplicator (`CopyFolderStructure.bat`)**: Place in any directory and double-click to duplicate subfolders in place without files.
-- **Windows 11 Modern Context Menu Extension (`win11-modern-extension/`)**: Native C++ `IExplorerCommand` COM DLL (`com:SurrogateServer`) + Sparse MSIX package so the command appears directly in Windows 11's modern context menu / **App extensions** / **Customize menu**.
-- **20 Languages (Auto-follows System UI Language)**:
-  English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português, Русский, Italiano, Nederlands, Polski, Türkçe, العربية, Tiếng Việt, ไทย, Bahasa Indonesia, Українська, हिन्दी.
+### Download & One-Click Install
 
-### Quick Start (Zero-Dependency Version)
-1. Double-click `PasteEmptyFolder_Installer.bat` and click **Install / Update**.
-2. Select folder(s) in File Explorer and press `Ctrl+C`.
-3. In Windows 11, hold `Shift + Right-Click` (or click **Show more options**) and choose **Paste Empty Folder**.
-4. To uninstall, run `PasteEmptyFolder_Installer.bat` again and click **Uninstall**.
+1. Open **[Releases (Latest)](https://github.com/zcy240405539/PasteEmptyFolder/releases/latest)** and download **`PasteEmptyFolder-Win11-Setup.zip`** (or download **`PasteEmptyFolder.msix`** + **`PasteEmptyFolder.cer`** directly).
+2. Extract the ZIP and double-click **`Install.bat`** (accept the UAC prompt).
+   - It trusts the included certificate (`PasteEmptyFolder.cer`) and installs the self-contained **`PasteEmptyFolder.msix`** automatically in one click.
+   - *(Tip: After installing `PasteEmptyFolder.cer`, double-clicking `PasteEmptyFolder.msix` directly also works via Windows App Installer.)*
+3. **How to use**: Select folder(s) → `Ctrl+C` → right-click inside a target folder (or on a folder icon) → click **Paste Empty Folder** (also under **App extensions** / **Customize menu** on Windows 11). If it doesn't show immediately, restart `explorer.exe`.
+4. **Uninstall**: Double-click **`Uninstall.bat`**.
 
-### Windows 11 Modern Context Menu Extension
-Requires **Windows 10/11 SDK** (`makeappx.exe` / `signtool.exe`), plus either **CMake + Visual Studio C++ Build Tools** for local compilation or the prebuilt `PasteEmptyFolder-x64` artifact from **GitHub Actions** (`.github/workflows/build.yml`). Administrator privileges are required to trust the local self-signed certificate and register the sparse package.
+### Alternative Zero-Admin Scripts (Also in Release)
+- **`PasteEmptyFolder_Installer.bat`**: Classic right-click menu (`HKCU`, no admin required; press `Shift + Right-Click` on Windows 11).
+- **`CopyFolderStructure.bat`**: Drop into any folder and double-click to duplicate subfolders in place without files.
 
+### 20 Supported Languages (Auto-follows System Language)
+English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português, Русский, Italiano, Nederlands, Polski, Türkçe, العربية, Tiếng Việt, ไทย, Bahasa Indonesia, Українська, हिन्दी.
+
+### Build from Source (Optional)
 ```powershell
 cd win11-modern-extension
 .\Install-ModernMenu.ps1
 ```
-
-After installation:
-- Copy folder(s) with `Ctrl+C`, then right-click inside a target folder (or on a folder icon) and look for **Paste Empty Folder** (localized to your system language) in the modern context menu or **App extensions**.
-- In Windows 11 builds with **Customize menu**, you can pin it inline to the top-level menu.
-- If it does not appear immediately, restart `explorer.exe` in Task Manager.
-
-To uninstall:
-```powershell
-.\Uninstall-ModernMenu.ps1
-```
+Requires CMake, Visual Studio C++ Build Tools, and Windows 10/11 SDK.
 
 ---
 
 ## 简体中文
 
-一个轻量级 Windows 小工具，用于**只复制/粘贴文件夹目录结构，不复制里面的任何文件**。
+在 Windows 资源管理器中**只复制/粘贴文件夹结构，不复制里面的任何文件** —— 普通电脑下载即可一键安装使用，无需安装任何开发环境。
 
-### 功能特性
-- **零依赖安装程序（`PasteEmptyFolder_Installer.bat`）**：向资源管理器传统右键菜单添加“粘贴空文件夹”（写入 `HKCU`，无需管理员权限）。
-- **同目录批量复制弹窗脚本（`CopyFolderStructure.bat`）**：放到任意目录中双击运行，弹窗选择同目录子文件夹并原地生成仅含目录结构的新文件夹。
-- **Windows 11 新版现代右键菜单扩展（`win11-modern-extension/`）**：原生 C++ `IExplorerCommand` COM DLL（`com:SurrogateServer`）+ Sparse MSIX 稀疏包，直接集成到 Windows 11 新版右键菜单 / **App extensions** / **Customize menu**。
-- **支持 20 种常用语言（自动跟随系统 UI 语言）**：
-  English、简体中文、繁體中文、日本語、한국어、Español、Français、Deutsch、Português、Русский、Italiano、Nederlands、Polski、Türkçe、العربية、Tiếng Việt、ไทย、Bahasa Indonesia、Українська、हिन्दी。
+### 下载与一键安装（推荐）
 
-### 快速开始（零依赖版）
-1. 双击运行 `PasteEmptyFolder_Installer.bat`，点击 **Install / Update**（或对应系统语言按钮）。
-2. 在资源管理器中选中一个或多个文件夹并按 `Ctrl+C` 复制。
-3. 在目标位置按 `Shift + 右键`（或点击 **显示更多选项 / Show more options**），选择 **粘贴空文件夹 / Paste Empty Folder**。
-4. 如需卸载，再次双击 `PasteEmptyFolder_Installer.bat` 并点击 **Uninstall**。
+1. 点击打开 **[Releases 最新版本页面](https://github.com/zcy240405539/PasteEmptyFolder/releases/latest)**，下载 **`PasteEmptyFolder-Win11-Setup.zip`**（页面同时提供独立的 **`PasteEmptyFolder.msix`** 与 **`PasteEmptyFolder.cer`**）。
+2. 解压 ZIP 后，直接双击运行 **`Install.bat`**（在弹出的 UAC 窗口点击允许/是）。
+   - 脚本会自动导入配套证书 `PasteEmptyFolder.cer` 并一键安装独立完整版 **`PasteEmptyFolder.msix`**（已静态链接运行库，无需 VC++ 运行库或 Windows SDK）。
+   - *（提示：导入 `PasteEmptyFolder.cer` 后，也可以直接双击 `PasteEmptyFolder.msix` 通过系统应用安装程序安装。）*
+3. **使用方法**：选中文件夹按 `Ctrl+C` 复制 → 在目标文件夹空白处（或文件夹图标上）右键 → 点击 **粘贴空文件夹**（Windows 11 新版菜单中也可在 **App extensions** 查看，或在 **Customize menu** 固定到第一层）。若未立即显示，在任务管理器重启一次 `explorer.exe`。
+4. **卸载方式**：双击 **`Uninstall.bat`** 即可卸载。
 
-### 安装 Windows 11 新版右键菜单扩展
-需要 **Windows 10/11 SDK**（提供 `makeappx.exe` 与 `signtool.exe`），以及以下任一方式获取二进制文件：
-- 本地编译：安装 **CMake** 和 **Visual Studio C++ Build Tools**；
-- 云端预编译：从本仓库 **GitHub Actions** 页面下载自动构建产物 `PasteEmptyFolder-x64`，将其中的 `PasteEmptyFolderExt.dll` 和 `PasteEmptyFolderHost.exe` 放入 `win11-modern-extension/dist/`。
+### 免管理员权限备选脚本（Release 页面同步提供）
+- **`PasteEmptyFolder_Installer.bat`**：添加到传统右键菜单（无需管理员权限；Windows 11 中按 `Shift + 右键` 可见）。
+- **`CopyFolderStructure.bat`**：放到任意文件夹内双击运行，弹窗勾选同目录文件夹并原地生成仅含目录的新文件夹。
 
-安装脚本会自动请求管理员权限，用于导入本地自签名证书并注册 Sparse MSIX 包：
+### 支持 20 种常用语言（自动跟随系统语言）
+English、简体中文、繁體中文、日本語、한국어、Español、Français、Deutsch、Português、Русский、Italiano、Nederlands、Polski、Türkçe、العربية、Tiếng Việt、ไทย、Bahasa Indonesia、Українська、हिन्दी。
 
+### 从源码自行编译（可选）
 ```powershell
 cd win11-modern-extension
 .\Install-ModernMenu.ps1
 ```
-
-安装完成后：
-- 选中文件夹按 `Ctrl+C` 复制，在目标文件夹空白处或文件夹图标上右键，即可在新版右键菜单或 **App extensions** 子菜单中看到对应系统语言的菜单项（简体中文为“粘贴空文件夹”）。
-- 如果你的 Windows 11 右键菜单底部有 **Customize menu**，可以将其固定为第一层内联显示。
-- 若未立即出现，在任务管理器中重启一次 **Windows 资源管理器（`explorer.exe`）** 即可。
-
-卸载命令：
-```powershell
-.\Uninstall-ModernMenu.ps1
-```
+需要安装 CMake、Visual Studio C++ Build Tools 和 Windows 10/11 SDK。
