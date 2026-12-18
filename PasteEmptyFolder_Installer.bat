@@ -44,6 +44,9 @@ $I18n = @{
         PastePartial    = "Created {0} empty folder structure(s):`n{1}`n`nSome folders failed:`n{2}"
         PasteFail       = "Some folders failed to paste:`n{0}"
         PasteSuccess    = "Successfully pasted {0} empty folder structure(s):`n{1}"
+        ToastOkFmt      = 'Pasted {0} folder structure(s)'
+        ToastFailFmt    = 'Failed to paste {0} folder(s)'
+        ToastPartialFmt = 'Pasted {0}, failed {1}'
     }
     'zh-Hans' = @{
         MenuName        = '粘贴空文件夹'
@@ -82,6 +85,9 @@ $I18n = @{
         PastePartial    = "已成功创建 {0} 个空目录结构：`n{1}`n`n部分文件夹粘贴失败：`n{2}"
         PasteFail       = "部分文件夹粘贴失败：`n{0}"
         PasteSuccess    = "已成功粘贴 {0} 个文件夹的目录结构：`n{1}"
+        ToastOkFmt      = '已粘贴 {0} 个空文件夹结构'
+        ToastFailFmt    = '有 {0} 个文件夹粘贴失败'
+        ToastPartialFmt = '成功 {0} 个，失败 {1} 个'
     }
     'zh-Hant' = @{
         MenuName        = '貼上空資料夾'
@@ -120,6 +126,9 @@ $I18n = @{
         PastePartial    = "已建立 {0} 個空目錄結構：`n{1}`n`n部分資料夾貼上失敗：`n{2}"
         PasteFail       = "部分資料夾貼上失敗：`n{0}"
         PasteSuccess    = "已成功貼上 {0} 個資料夾的目錄結構：`n{1}"
+        ToastOkFmt      = '已貼上 {0} 個空資料夾結構'
+        ToastFailFmt    = '有 {0} 個資料夾貼上失敗'
+        ToastPartialFmt = '成功 {0} 個，失敗 {1} 個'
     }
     'ja' = @{
         MenuName        = '空のフォルダを貼り付け'
@@ -158,6 +167,9 @@ $I18n = @{
         PastePartial    = "{0} 個のフォルダ構造を作成しました：`n{1}`n`n失敗：`n{2}"
         PasteFail       = "一部のフォルダの貼り付けに失敗しました：`n{0}"
         PasteSuccess    = "{0} 個の空のフォルダ構造を貼り付けました：`n{1}"
+        ToastOkFmt      = '{0} 個のフォルダ構造を貼り付けました'
+        ToastFailFmt    = '{0} 個のフォルダの貼り付けに失敗しました'
+        ToastPartialFmt = '成功 {0} 個、失敗 {1} 個'
     }
     'ko' = @{
         MenuName        = '빈 폴더 붙여넣기'
@@ -196,6 +208,9 @@ $I18n = @{
         PastePartial    = "{0}개의 빈 폴더 구조를 생성했습니다:`n{1}`n`n실패:`n{2}"
         PasteFail       = "일부 폴더 붙여넣기 실패:`n{0}"
         PasteSuccess    = "{0}개의 빈 폴더 구조를 붙여넣었습니다:`n{1}"
+        ToastOkFmt      = '{0}개의 폴더 구조를 붙여넣었습니다'
+        ToastFailFmt    = '{0}개 폴더 붙여넣기 실패'
+        ToastPartialFmt = '성공 {0}개, 실패 {1}개'
     }
     'es' = @{
         MenuName        = 'Pegar carpeta vacía'
@@ -234,6 +249,9 @@ $I18n = @{
         PastePartial    = "Se crearon {0} estructura(s) vacía(s):`n{1}`n`nErrores:`n{2}"
         PasteFail       = "Error al pegar algunas carpetas:`n{0}"
         PasteSuccess    = "Se pegaron {0} estructura(s) de carpetas vacías:`n{1}"
+        ToastOkFmt      = '{0} estructura(s) de carpetas pegadas'
+        ToastFailFmt    = 'Error al pegar {0} carpeta(s)'
+        ToastPartialFmt = 'Pegadas {0}, fallidas {1}'
     }
     'fr' = @{
         MenuName        = 'Coller le dossier vide'
@@ -272,6 +290,9 @@ $I18n = @{
         PastePartial    = "{0} structure(s) créée(s) :`n{1}`n`nÉchecs :`n{2}"
         PasteFail       = "Échec du collage de certains dossiers :`n{0}"
         PasteSuccess    = "{0} structure(s) de dossiers vides collée(s) :`n{1}"
+        ToastOkFmt      = '{0} structure(s) de dossier collée(s)'
+        ToastFailFmt    = 'Échec du collage de {0} dossier(s)'
+        ToastPartialFmt = 'Réussis : {0}, échecs : {1}'
     }
     'de' = @{
         MenuName        = 'Leeren Ordner einfügen'
@@ -310,6 +331,9 @@ $I18n = @{
         PastePartial    = "{0} leere Ordnerstruktur(en) erstellt:`n{1}`n`nFehlgeschlagen:`n{2}"
         PasteFail       = "Einfügen einiger Ordner fehlgeschlagen:`n{0}"
         PasteSuccess    = "{0} leere Ordnerstruktur(en) eingefügt:`n{1}"
+        ToastOkFmt      = '{0} Ordnerstruktur(en) eingefügt'
+        ToastFailFmt    = 'Einfügen von {0} Ordner(n) fehlgeschlagen'
+        ToastPartialFmt = 'Erfolgreich: {0}, fehlgeschlagen: {1}'
     }
     'pt' = @{
         MenuName        = 'Colar pasta vazia'
@@ -348,6 +372,9 @@ $I18n = @{
         PastePartial    = "{0} estrutura(s) criada(s):`n{1}`n`nFalhas:`n{2}"
         PasteFail       = "Falha ao colar algumas pastas:`n{0}"
         PasteSuccess    = "{0} estrutura(s) de pasta vazia colada(s):`n{1}"
+        ToastOkFmt      = '{0} estrutura(s) de pasta colada(s)'
+        ToastFailFmt    = 'Falha ao colar {0} pasta(s)'
+        ToastPartialFmt = 'Coladas: {0}, falhas: {1}'
     }
     'ru' = @{
         MenuName        = 'Вставить пустую папку'
@@ -386,6 +413,9 @@ $I18n = @{
         PastePartial    = "Создано структур: {0}`n{1}`n`nОшибки:`n{2}"
         PasteFail       = "Не удалось вставить некоторые папки:`n{0}"
         PasteSuccess    = "Вставлена структура пустых папок ({0}):`n{1}"
+        ToastOkFmt      = 'Вставлено структур папок: {0}'
+        ToastFailFmt    = 'Ошибка вставки папок: {0}'
+        ToastPartialFmt = 'Готово: {0}, ошибок: {1}'
     }
     'it' = @{
         MenuName        = 'Incolla cartella vuota'
@@ -424,6 +454,9 @@ $I18n = @{
         PastePartial    = "Create {0} strutture:`n{1}`n`nErrori:`n{2}"
         PasteFail       = "Errore durante l'incolla:`n{0}"
         PasteSuccess    = "Incollate {0} strutture di cartelle vuote:`n{1}"
+        ToastOkFmt      = '{0} struttura/e di cartelle incollata/e'
+        ToastFailFmt    = 'Impossibile incollare {0} cartella/e'
+        ToastPartialFmt = 'Incollate: {0}, errori: {1}'
     }
     'nl' = @{
         MenuName        = 'Lege map plakken'
@@ -462,6 +495,9 @@ $I18n = @{
         PastePartial    = "{0} mappenstructuur(en) gemaakt:`n{1}`n`nMislukt:`n{2}"
         PasteFail       = "Plakken van sommige mappen mislukt:`n{0}"
         PasteSuccess    = "{0} lege mappenstructuur(en) geplakt:`n{1}"
+        ToastOkFmt      = '{0} mappenstructuur(en) geplakt'
+        ToastFailFmt    = 'Plakken mislukt voor {0} map(pen)'
+        ToastPartialFmt = 'Geslaagd: {0}, mislukt: {1}'
     }
     'pl' = @{
         MenuName        = 'Wklej pusty folder'
@@ -500,6 +536,9 @@ $I18n = @{
         PastePartial    = "Utworzono {0} struktur(y):`n{1}`n`nBłędy:`n{2}"
         PasteFail       = "Wklejanie nie powiodło się:`n{0}"
         PasteSuccess    = "Wklejono {0} pustych struktur folderów:`n{1}"
+        ToastOkFmt      = 'Wklejono struktur folderów: {0}'
+        ToastFailFmt    = 'Nie udało się wkleić folderów: {0}'
+        ToastPartialFmt = 'Wklejono: {0}, błędy: {1}'
     }
     'tr' = @{
         MenuName        = 'Boş Klasör Yapıştır'
@@ -538,6 +577,9 @@ $I18n = @{
         PastePartial    = "{0} boş klasör yapısı oluşturuldu:`n{1}`n`nHatalar:`n{2}"
         PasteFail       = "Bazı klasörler yapıştırılamadı:`n{0}"
         PasteSuccess    = "{0} boş klasör yapısı yapıştırıldı:`n{1}"
+        ToastOkFmt      = '{0} klasör yapısı yapıştırıldı'
+        ToastFailFmt    = '{0} klasör yapıştırılamadı'
+        ToastPartialFmt = 'Başarılı: {0}, başarısız: {1}'
     }
     'ar' = @{
         MenuName        = 'لصق مجلد فارغ'
@@ -576,6 +618,9 @@ $I18n = @{
         PastePartial    = "تم إنشاء {0} بنية مجلد:`n{1}`n`nأخطاء:`n{2}"
         PasteFail       = "فشل لصق بعض المجلدات:`n{0}"
         PasteSuccess    = "تم لصق بنية {0} مجلد فارغ بنجاح:`n{1}"
+        ToastOkFmt      = 'تم لصق {0} بنية مجلد'
+        ToastFailFmt    = 'فشل لصق {0} مجلد'
+        ToastPartialFmt = 'نجح {0}، فشل {1}'
     }
     'vi' = @{
         MenuName        = 'Dán thư mục rỗng'
@@ -614,6 +659,9 @@ $I18n = @{
         PastePartial    = "Đã tạo {0} cấu trúc thư mục:`n{1}`n`nLỗi:`n{2}"
         PasteFail       = "Không thể dán một số thư mục:`n{0}"
         PasteSuccess    = "Đã dán thành công {0} cấu trúc thư mục rỗng:`n{1}"
+        ToastOkFmt      = 'Đã dán {0} cấu trúc thư mục'
+        ToastFailFmt    = 'Không thể dán {0} thư mục'
+        ToastPartialFmt = 'Thành công: {0}, lỗi: {1}'
     }
     'th' = @{
         MenuName        = 'วางโฟลเดอร์ว่าง'
@@ -652,6 +700,9 @@ $I18n = @{
         PastePartial    = "สร้างโครงสร้างโฟลเดอร์แล้ว {0} รายการ:`n{1}`n`nล้มเหลว:`n{2}"
         PasteFail       = "วางบางโฟลเดอร์ไม่สำเร็จ:`n{0}"
         PasteSuccess    = "วางโครงสร้างโฟลเดอร์ว่างสำเร็จ {0} รายการ:`n{1}"
+        ToastOkFmt      = 'วางโครงสร้างโฟลเดอร์แล้ว {0} รายการ'
+        ToastFailFmt    = 'วางไม่สำเร็จ {0} รายการ'
+        ToastPartialFmt = 'สำเร็จ {0}, ล้มเหลว {1}'
     }
     'id' = @{
         MenuName        = 'Tempel Folder Kosong'
@@ -690,6 +741,9 @@ $I18n = @{
         PastePartial    = "Membuat {0} struktur folder:`n{1}`n`nGagal:`n{2}"
         PasteFail       = "Beberapa folder gagal ditempel:`n{0}"
         PasteSuccess    = "Berhasil menempel {0} struktur folder kosong:`n{1}"
+        ToastOkFmt      = '{0} struktur folder ditempel'
+        ToastFailFmt    = 'Gagal menempel {0} folder'
+        ToastPartialFmt = 'Berhasil: {0}, gagal: {1}'
     }
     'uk' = @{
         MenuName        = 'Вставити порожню теку'
@@ -728,6 +782,9 @@ $I18n = @{
         PastePartial    = "Створено {0} структур(и):`n{1}`n`nПомилки:`n{2}"
         PasteFail       = "Не вдалося вставити деякі теки:`n{0}"
         PasteSuccess    = "Успішно вставлено {0} порожніх структур тек:`n{1}"
+        ToastOkFmt      = 'Вставлено структур тек: {0}'
+        ToastFailFmt    = 'Не вдалося вставити тек: {0}'
+        ToastPartialFmt = 'Готово: {0}, помилок: {1}'
     }
     'hi' = @{
         MenuName        = 'खाली फ़ोल्डर पेस्ट करें'
@@ -766,6 +823,9 @@ $I18n = @{
         PastePartial    = "{0} फ़ोल्डर संरचनाएं बनाई गईं:`n{1}`n`nत्रुटियां:`n{2}"
         PasteFail       = "कुछ फ़ोल्डर पेस्ट नहीं हो सके:`n{0}"
         PasteSuccess    = "{0} खाली फ़ोल्डर संरचनाएं पेस्ट की गईं:`n{1}"
+        ToastOkFmt      = '{0} फ़ोल्डर संरचनाएं पेस्ट की गईं'
+        ToastFailFmt    = '{0} फ़ोल्डर पेस्ट करने में विफल'
+        ToastPartialFmt = 'सफल: {0}, विफल: {1}'
     }
 }
 
@@ -1097,11 +1157,13 @@ foreach ($src in $folders) {
 }
 
 if ($failList.Count -gt 0) {
+    $toastTitle = if ($okList.Count -gt 0) { $L.ToastPartialFmt -f $okList.Count, $failList.Count } else { $L.ToastFailFmt -f $failList.Count }
     $bodyText = if ($failList.Count -le 2) { $failList -join "`n" } else { ($failList[0..1] -join "`n") + " (+" + ($failList.Count - 2) + ")" }
-    Show-FluentToast 'Warning' $L.MenuName $bodyText 3600
+    Show-FluentToast 'Warning' $toastTitle $bodyText 3600
 } elseif ($showSuccess) {
+    $toastTitle = $L.ToastOkFmt -f $okList.Count
     $bodyText = if ($okList.Count -le 2) { $okList -join "`n" } else { ($okList[0..1] -join "`n") + " (+" + ($okList.Count - 2) + ")" }
-    Show-FluentToast 'Success' $L.MenuName $bodyText 2800
+    Show-FluentToast 'Success' $toastTitle $bodyText 2800
 }
 '@
 
