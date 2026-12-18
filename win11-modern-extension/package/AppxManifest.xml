@@ -53,18 +53,14 @@
             <desktop5:ItemType Type="Directory\Background">
               <desktop5:Verb Id="PasteEmptyFolderBg" Clsid="7D9E2C41-5A8B-4E12-9F3A-6B1C8D4E2F01" />
             </desktop5:ItemType>
-            <desktop5:ItemType Type="DesktopBackground">
-              <desktop5:Verb Id="PasteEmptyFolderDesk" Clsid="7D9E2C41-5A8B-4E12-9F3A-6B1C8D4E2F01" />
-            </desktop5:ItemType>
           </desktop4:FileExplorerContextMenus>
         </desktop4:Extension>
 
         <com:Extension Category="windows.comServer">
           <com:ComServer>
-            <com:InProcessServer>
-              <com:Path>PasteEmptyFolderExt.dll</com:Path>
-              <com:Class Id="7D9E2C41-5A8B-4E12-9F3A-6B1C8D4E2F01" ThreadingModel="Apartment" />
-            </com:InProcessServer>
+            <com:SurrogateServer DisplayName="Paste Empty Folder Handler">
+              <com:Class Id="7D9E2C41-5A8B-4E12-9F3A-6B1C8D4E2F01" Path="PasteEmptyFolderExt.dll" ThreadingModel="STA" />
+            </com:SurrogateServer>
           </com:ComServer>
         </com:Extension>
       </Extensions>

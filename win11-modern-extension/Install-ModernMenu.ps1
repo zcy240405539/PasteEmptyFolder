@@ -12,10 +12,14 @@ $ErrorActionPreference = 'Stop'
 # Ensure elevated
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin) {
-    Write-Host "Restarting as Administrator..."
-    Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
-    exit
+    Write-Host "Requesting Administrator privileges (please accept the UAC prompt)..."
+    $proc = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    exit $proc.ExitCode
 }
+
+$logFile = Join-Path $env:TEMP 'PasteEmptyFolder_install.log'
+Start-Transcript -Path $logFile -Force | Out-Null
+try {
 
 $distDir = Join-Path $PSScriptRoot 'dist'
 New-Item -Path $distDir -ItemType Directory -Force | Out-Null
@@ -58,18 +62,25 @@ $msixPath = Join-Path $PSScriptRoot 'PasteEmptyFolder.msix'
 
 & $makeappx pack /d "$PSScriptRoot\package" /p $msixPath /nv /o
 
-$cert = Get-ChildItem Cert:\LocalMachine\TrustedPeople | Where-Object { $_.Subject -eq 'CN=PasteEmptyFolder' } | Select-Object -First 1
+$cert = Get-ChildItem Cert:\LocalMachine\My | Where-Object { $_.Subject -eq 'CN=PasteEmptyFolder' -and $_.HasPrivateKey } | Select-Object -First 1
 if (-not $cert) {
-    $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=PasteEmptyFolder' -KeyUsage DigitalSignature -FriendlyName 'PasteEmptyFolder Dev Cert' -CertStoreLocation 'Cert:\CurrentUser\My' -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
-    $cerFile = Join-Path $PSScriptRoot 'PasteEmptyFolder.cer'
-    Export-Certificate -Cert $cert -FilePath $cerFile | Out-Null
+    $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=PasteEmptyFolder' -KeyUsage DigitalSignature -FriendlyName 'PasteEmptyFolder Dev Cert' -CertStoreLocation 'Cert:\LocalMachine\My' -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+}
+$cerFile = Join-Path $PSScriptRoot 'PasteEmptyFolder.cer'
+Export-Certificate -Cert $cert -FilePath $cerFile | Out-Null
+if (-not (Get-ChildItem Cert:\LocalMachine\TrustedPeople | Where-Object { $_.Thumbprint -eq $cert.Thumbprint })) {
     Import-Certificate -FilePath $cerFile -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null
+}
+if (-not (Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Thumbprint -eq $cert.Thumbprint })) {
     Import-Certificate -FilePath $cerFile -CertStoreLocation 'Cert:\LocalMachine\Root' | Out-Null
 }
 
-& $signtool sign /fd SHA256 /sha1 $cert.Thumbprint $msixPath
+& $signtool sign /sm /fd SHA256 /sha1 $cert.Thumbprint $msixPath
 
 Get-AppxPackage -Name 'PasteEmptyFolder.ShellExtension' | Remove-AppxPackage -ErrorAction SilentlyContinue
 Add-AppxPackage -Path $msixPath -ExternalLocation $distDir
 
 Write-Host "Installed Windows 11 modern context menu successfully! Restart Explorer if it does not appear immediately."
+} finally {
+    Stop-Transcript | Out-Null
+}
