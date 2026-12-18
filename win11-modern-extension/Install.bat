@@ -29,7 +29,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "Get-AppxPackage -Name 'PasteEmptyFolder.ShellExtension' | Remove-AppxPackage -ErrorAction SilentlyContinue;" ^
   "Add-AppxPackage -Path $msix;" ^
   "Add-Type -AssemblyName System.Windows.Forms;" ^
-  "[System.Windows.Forms.MessageBox]::Show('Installed successfully!`n`nCopy folder(s) with Ctrl+C, then right-click inside a target folder (or in App extensions / Customize menu) and choose Paste Empty Folder.`n`nIf it does not appear immediately, restart Windows Explorer.', 'Paste Empty Folder', 'OK', 'Information') | Out-Null"
+  "$nl = [Environment]::NewLine;" ^
+  "$msg = 'Installed successfully!' + $nl + $nl + 'Copy folder(s) with Ctrl+C, then right-click inside a target folder (or in App extensions / Customize menu) and choose Paste Empty Folder.' + $nl + $nl + 'If it does not appear immediately, restart Windows Explorer.';" ^
+  "[System.Windows.Forms.MessageBox]::Show($msg, 'Paste Empty Folder', 'OK', 'Information') | Out-Null"
 
 if %errorlevel% neq 0 (
     echo.
